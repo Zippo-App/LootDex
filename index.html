@@ -1,0 +1,2910 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>LootDex</title>
+
+  <!-- Configurazione Web App / iOS Home Screen -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LootDex" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#000000" />
+
+  <!-- Icona iOS / PWA su schermata Home con logo LootDex su sfondo scuro -->
+  <link
+    id="apple-touch-icon-link"
+    rel="apple-touch-icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23050507'/%3E%3Cg transform='translate(256, 232) scale(2.45) translate(-72, -56)' fill='none' stroke='%23ffffff' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='M36 50 V35 L50 22 H94 L108 35 V50' stroke-width='7.2'/%3E%3Cline x1='16' y1='53' x2='128' y2='53' stroke-width='5.4'/%3E%3Cpath d='M36 56 V87 A12 12 0 0 0 48 99 H96 A12 12 0 0 0 108 87 V56' stroke-width='7.2'/%3E%3Crect x='64.5' y='34' width='15' height='34' rx='2' fill='%23ffffff' stroke='none'/%3E%3Cline x1='16' y1='53' x2='128' y2='53' stroke='%23050507' stroke-width='7.4'/%3E%3Cline x1='16' y1='53' x2='128' y2='53' stroke='%23ffffff' stroke-width='4.2'/%3E%3Cline x1='48' y1='75' x2='48' y2='90' stroke-width='4.6' stroke-linecap='round'/%3E%3Cline x1='58.6' y1='75' x2='58.6' y2='90' stroke-width='4.6' stroke-linecap='round'/%3E%3Cline x1='72' y1='75' x2='72' y2='90' stroke-width='4.6' stroke-linecap='round'/%3E%3Cline x1='85.4' y1='75' x2='85.4' y2='90' stroke-width='4.6' stroke-linecap='round'/%3E%3Cline x1='96' y1='75' x2='96' y2='90' stroke-width='4.6' stroke-linecap='round'/%3E%3C/g%3E%3Ctext x='256' y='438' text-anchor='middle' fill='%23ffffff' font-family='Inter, -apple-system, sans-serif' font-size='56' font-weight='800' letter-spacing='-1'%3ELootDex%3C/text%3E%3C/svg%3E"
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 112'%3E%3Cg fill='none' stroke='%23ffffff' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='M36 50 V35 L50 22 H94 L108 35 V50' stroke-width='7.2'/%3E%3Cpath d='M36 56 V87 A12 12 0 0 0 48 99 H96 A12 12 0 0 0 108 87 V56' stroke-width='7.2'/%3E%3Crect x='64.5' y='34' width='15' height='34' rx='2' fill='%23ffffff' stroke='none'/%3E%3Cline x1='16' y1='53' x2='128' y2='53' stroke='%23000000' stroke-width='7.4'/%3E%3Cline x1='16' y1='53' x2='128' y2='53' stroke='%23ffffff' stroke-width='4.2'/%3E%3Cline x1='48' y1='75' x2='48' y2='90' stroke-width='4.6' stroke-linecap='round'/%3E%3Cline x1='58.6' y1='75' x2='58.6' y2='90' stroke-width='4.6' stroke-linecap='round'/%3E%3Cline x1='72' y1='75' x2='72' y2='90' stroke-width='4.6' stroke-linecap='round'/%3E%3Cline x1='85.4' y1='75' x2='85.4' y2='90' stroke-width='4.6' stroke-linecap='round'/%3E%3Cline x1='96' y1='75' x2='96' y2='90' stroke-width='4.6' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E"
+  />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Segoe UI', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Libreria ZXing per scansione codici a barre -->
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+
+  <style>
+    /* =========================================================================
+       TEMI: "scuro" (default OLED #000000), "notte" (#0b1120), "chiaro" (#f8fafc)
+       ========================================================================= */
+    :root,
+    body[data-theme="scuro"] {
+      --bg-app: #000000;
+      --bg-elevated: #0a0a0d;
+      --bg-card: #121217;
+      --bg-card-hover: #1a1a22;
+      --bg-input: #07070a;
+      --bg-nav: rgba(0, 0, 0, 0.92);
+      --border-subtle: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #38bdf8;
+      --accent-fg: #041019;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+      --badge-bg: rgba(255, 255, 255, 0.08);
+      --logo-stroke: #ffffff;
+      --logo-cut: #000000;
+    }
+
+    body[data-theme="notte"] {
+      --bg-app: #0b1120;
+      --bg-elevated: #111827;
+      --bg-card: #172033;
+      --bg-card-hover: #1f2b44;
+      --bg-input: #0d1424;
+      --bg-nav: rgba(11, 17, 32, 0.92);
+      --border-subtle: rgba(148, 163, 184, 0.15);
+      --border-strong: rgba(148, 163, 184, 0.26);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #60a5fa;
+      --accent-fg: #061224;
+      --accent-soft: rgba(96, 165, 250, 0.16);
+      --badge-bg: rgba(255, 255, 255, 0.09);
+      --logo-stroke: #f8fafc;
+      --logo-cut: #0b1120;
+    }
+
+    body[data-theme="chiaro"] {
+      --bg-app: #f8fafc;
+      --bg-elevated: #ffffff;
+      --bg-card: #f1f5f9;
+      --bg-card-hover: #e2e8f0;
+      --bg-input: #ffffff;
+      --bg-nav: rgba(248, 250, 252, 0.92);
+      --border-subtle: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(15, 23, 42, 0.22);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --badge-bg: rgba(15, 23, 42, 0.07);
+      --logo-stroke: #0f172a;
+      --logo-cut: #f8fafc;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .app-bg {
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+    }
+
+    .surface-elevated {
+      background-color: var(--bg-elevated);
+      border-color: var(--border-subtle);
+    }
+
+    .surface-card {
+      background-color: var(--bg-card);
+      border-color: var(--border-subtle);
+    }
+
+    .surface-card:hover {
+      background-color: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .surface-input {
+      background-color: var(--bg-input);
+      border-color: var(--border-subtle);
+      color: var(--text-primary);
+    }
+
+    .surface-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .text-main {
+      color: var(--text-primary);
+    }
+
+    .text-sub {
+      color: var(--text-secondary);
+    }
+
+    .text-dim {
+      color: var(--text-muted);
+    }
+
+    .border-theme {
+      border-color: var(--border-subtle);
+    }
+
+    .badge-pill {
+      background-color: var(--badge-bg);
+      color: var(--text-secondary);
+    }
+
+    .accent-text {
+      color: var(--accent);
+    }
+
+    .accent-bg {
+      background-color: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .accent-soft-bg {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Adattamento safe-area superiore e inferiore per ogni modello di iPhone */
+    .ios-safe-header-pad {
+      padding-top: calc(env(safe-area-inset-top, 20px) + 18px);
+    }
+
+    .safe-bottom {
+      padding-bottom: calc(env(safe-area-inset-bottom, 12px) + 12px);
+    }
+
+    .bottom-nav-wrap {
+      padding-bottom: calc(env(safe-area-inset-bottom, 8px) + 8px);
+      background-color: var(--bg-nav);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    @keyframes highlightPulse {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.75); border-color: var(--accent); }
+      70% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); border-color: var(--accent); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+
+    .item-highlight {
+      animation: highlightPulse 2.2s ease-out;
+    }
+  </style>
+</head>
+<body class="app-bg antialiased" data-theme="scuro">
+
+  <!-- Contenitore principale dell'app -->
+  <div id="app" class="min-h-dvh w-full max-w-2xl mx-auto flex flex-col relative">
+
+    <!-- Area contenuti principali -->
+    <main id="main-content" class="flex-1 w-full px-4 ios-safe-header-pad pb-28"></main>
+
+    <!-- Barra di navigazione inferiore fissa -->
+    <nav id="bottom-nav" class="fixed bottom-0 left-0 right-0 z-30 bottom-nav-wrap" aria-label="Navigazione principale">
+      <div class="max-w-2xl mx-auto px-3 pt-2 grid grid-cols-4 gap-1.5 items-center">
+        <button
+          type="button"
+          id="nav-home"
+          onclick="navigateTo('home')"
+          class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition text-xs font-medium min-h-[52px]"
+        >
+          <svg class="w-5 h-5 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
+          </svg>
+          <span>Home</span>
+        </button>
+
+        <button
+          type="button"
+          id="nav-collection"
+          onclick="navigateTo('collection')"
+          class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition text-xs font-medium min-h-[52px]"
+        >
+          <svg class="w-5 h-5 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="7" height="16" rx="1.5" />
+            <rect x="14" y="4" width="7" height="16" rx="1.5" />
+          </svg>
+          <span>Collezione</span>
+        </button>
+
+        <button
+          type="button"
+          id="nav-wishlist"
+          onclick="navigateTo('wishlist')"
+          class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition text-xs font-medium min-h-[52px]"
+        >
+          <svg class="w-5 h-5 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+          </svg>
+          <span>Wishlist</span>
+        </button>
+
+        <button
+          type="button"
+          id="nav-add"
+          onclick="openScannerModal()"
+          class="flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition text-xs font-semibold min-h-[52px] accent-bg shadow-md active:scale-95"
+        >
+          <svg class="w-5 h-5 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>Aggiungi</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Modale 1: Scansione EAN-13 / Inserimento codice / Inserimento manuale -->
+    <div id="scanner-modal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+      <div class="surface-elevated border w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[94dvh] overflow-y-auto p-5 safe-bottom shadow-2xl">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-lg font-bold tracking-tight text-main">Scansione o Inserimento</h2>
+            <p class="text-xs text-sub">Scansiona un EAN-13, inserisci il codice o compila a mano</p>
+          </div>
+          <button type="button" onclick="closeScannerModal()" class="p-2.5 rounded-xl surface-card border text-sub hover:text-main" aria-label="Chiudi">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Area fotocamera per scansione EAN-13 -->
+        <div id="camera-box" class="mb-4 rounded-2xl overflow-hidden border border-theme bg-black relative">
+          <video id="camera-video" class="w-full h-52 object-cover bg-black" playsinline muted></video>
+          <div id="camera-overlay" class="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div class="w-64 h-28 border-2 border-sky-400/80 rounded-xl shadow-[0_0_0_999px_rgba(0,0,0,0.45)] flex items-center justify-center">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-black/75 text-sky-300">Inquadra EAN-13</span>
+            </div>
+          </div>
+          <div class="p-2.5 flex items-center justify-between gap-2 bg-neutral-950 border-t border-white/10">
+            <span id="camera-status" class="text-xs text-slate-300 truncate">Fotocamera pronta all'avvio</span>
+            <div class="flex gap-2 shrink-0">
+              <button type="button" id="btn-start-camera" onclick="startCameraScan()" class="px-3 py-1.5 rounded-xl text-xs font-semibold accent-bg">Avvia camera</button>
+              <button type="button" id="btn-stop-camera" onclick="stopCameraScan()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/10 text-slate-200 hidden">Ferma</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inserimento manuale codice EAN-13 + ricerca API -->
+        <div class="surface-card border rounded-2xl p-3.5 mb-4">
+          <label for="ean-input" class="block text-xs font-semibold uppercase tracking-wider text-sub mb-2">
+            Codice EAN-13 / ISBN / UPC
+          </label>
+          <div class="flex gap-2">
+            <input
+              type="text"
+              inputmode="numeric"
+              id="ean-input"
+              placeholder="Es. 9791256212514"
+              class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border surface-input text-sm font-medium"
+            />
+            <button
+              type="button"
+              id="btn-ean-lookup"
+              onclick="handleEanLookupFromInput()"
+              class="px-4 py-2.5 rounded-xl text-sm font-semibold accent-bg shrink-0 active:scale-95 transition"
+            >
+              Cerca
+            </button>
+          </div>
+          <div id="api-lookup-status" class="text-xs text-sub mt-2 min-h-[1rem]"></div>
+        </div>
+
+        <!-- Pulsante inserimento manuale senza codice a barre -->
+        <button
+          type="button"
+          onclick="openManualPreview()"
+          class="w-full py-3.5 px-4 rounded-2xl surface-card border text-sm font-semibold text-main flex items-center justify-center gap-2 transition"
+        >
+          <svg class="w-4 h-4 accent-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+          </svg>
+          <span>Inserisci manualmente senza codice a barre</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Modale 2: Finestra di Anteprima -->
+    <div id="preview-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm p-0 sm:p-4">
+      <div class="surface-elevated border w-full max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[94dvh] overflow-y-auto p-5 safe-bottom shadow-2xl">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-lg font-bold tracking-tight text-main">Anteprima oggetto</h2>
+            <p id="preview-api-note" class="text-xs text-sub">Verifica o modifica i campi prima di confermare</p>
+          </div>
+          <button type="button" onclick="closePreviewModal()" class="p-2.5 rounded-xl surface-card border text-sub hover:text-main" aria-label="Chiudi anteprima">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="preview-form" onsubmit="event.preventDefault();" class="space-y-4">
+          <!-- Scritta rossa di avviso PRIMA di "Categoria *" se l'EAN è già presente -->
+          <div id="preview-ean-duplicate-banner" class="hidden space-y-1"></div>
+
+          <!-- Selezione Categoria -->
+          <div>
+            <label for="preview-category" class="block text-xs font-semibold uppercase tracking-wider text-sub mb-1.5">
+              Categoria *
+            </label>
+            <select
+              id="preview-category"
+              onchange="onPreviewCategoryChange()"
+              class="w-full px-3.5 py-2.5 rounded-xl border surface-input text-sm font-medium"
+            ></select>
+          </div>
+
+          <!-- Immagine (priorità ufficiale API, oppure galleria / fotocamera con compressione automatica) -->
+          <div class="surface-card border rounded-2xl p-3.5">
+            <div class="flex items-start gap-3.5">
+              <div class="w-24 h-28 rounded-xl overflow-hidden bg-black/40 border border-theme shrink-0 flex items-center justify-center">
+                <img id="preview-image-el" src="" alt="Anteprima immagine" class="w-full h-full object-cover hidden" />
+                <div id="preview-image-placeholder" class="text-[11px] text-dim text-center px-2">Nessuna immagine</div>
+              </div>
+              <div class="flex-1 min-w-0 space-y-2">
+                <div class="text-xs font-semibold uppercase tracking-wider text-sub" id="preview-image-label">
+                  Immagine *
+                </div>
+                <div id="preview-image-source-badge" class="text-[11px] accent-text"></div>
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <label class="px-3 py-1.5 rounded-xl text-xs font-medium surface-input border cursor-pointer transition">
+                    <span>Galleria</span>
+                    <input type="file" id="preview-gallery-input" accept="image/*" class="hidden" onchange="handleImageFileUpload(event)" />
+                  </label>
+                  <label class="px-3 py-1.5 rounded-xl text-xs font-medium surface-input border cursor-pointer transition">
+                    <span>Fotocamera</span>
+                    <input type="file" id="preview-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleImageFileUpload(event)" />
+                  </label>
+                  <button type="button" id="btn-clear-image" onclick="clearPreviewImage()" class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-500/10 transition hidden">
+                    Rimuovi
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Campi dinamici specifici della categoria selezionata -->
+          <div id="preview-dynamic-fields" class="space-y-3"></div>
+
+          <!-- Box Note -->
+          <div>
+            <label for="preview-notes" class="block text-xs font-semibold uppercase tracking-wider text-sub mb-1.5">
+              Note
+            </label>
+            <textarea
+              id="preview-notes"
+              rows="2"
+              placeholder="Aggiungi una nota opzionale..."
+              class="w-full px-3.5 py-2.5 rounded-xl border surface-input text-sm"
+            ></textarea>
+          </div>
+
+          <!-- Pulsanti di conferma verso Collezione o Wishlist -->
+          <div class="grid grid-cols-2 gap-3 pt-2">
+            <button
+              type="button"
+              onclick="confirmPreviewToTarget('wishlist')"
+              class="py-3.5 px-4 rounded-2xl border border-purple-500/40 bg-purple-500/15 hover:bg-purple-500/25 text-purple-400 text-sm font-semibold transition active:scale-98"
+            >
+              Aggiungi a Wishlist
+            </button>
+            <button
+              type="button"
+              onclick="confirmPreviewToTarget('collection')"
+              class="py-3.5 px-4 rounded-2xl accent-bg text-sm font-bold transition active:scale-98 shadow-md"
+            >
+              Conferma in Collezione
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modale 3: Scheda Dettagli Completi / Modifica / Eliminazione -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm p-0 sm:p-4">
+      <div id="detail-modal-content" class="surface-elevated border w-full max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[94dvh] overflow-y-auto p-5 safe-bottom shadow-2xl"></div>
+    </div>
+
+    <!-- Modale 4: Dialogo di Conferma / Avviso / Blocco Doppi -->
+    <div id="dialog-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+      <div class="surface-elevated border w-full max-w-sm rounded-3xl p-5 shadow-2xl">
+        <h3 id="dialog-title" class="text-base font-bold mb-2 text-main">Avviso</h3>
+        <p id="dialog-message" class="text-sm text-sub leading-relaxed mb-5"></p>
+        <div id="dialog-actions" class="flex justify-end gap-2.5"></div>
+      </div>
+    </div>
+
+    <!-- Toast di notifica -->
+    <div id="toast" class="fixed top-12 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-all duration-300 px-4 py-2.5 rounded-2xl surface-elevated border text-xs font-semibold text-main shadow-xl max-w-[90vw] text-center"></div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * CONFIGURAZIONE, COSTANTI E STATO DELL'APPLICAZIONE (LootDex)
+     * =========================================================================
+     */
+    const STORAGE_KEY = 'lootdex_ios_app_v3';
+
+    const DEFAULT_CATEGORIES = [
+      'Fumetti',
+      'Giochi da tavolo',
+      'Funko Pop',
+      'Lattine'
+    ];
+
+    // Esattamente 3 temi: "Scuro" (default), "Notte", "Chiaro"
+    const APP_THEMES = [
+      { id: 'scuro', name: 'Scuro', desc: 'Nero assoluto OLED (predefinito)' },
+      { id: 'notte', name: 'Notte', desc: 'Blu notte scuro ad alto contrasto' },
+      { id: 'chiaro', name: 'Chiaro', desc: 'Sfondo chiaro con testo scuro' }
+    ];
+
+    const DEFAULT_LANGUAGES = ['ITA', 'ENG'];
+
+    // Schemi campi per ciascuna categoria
+    const CATEGORY_SCHEMAS = {
+      'Fumetti': {
+        imageLabel: 'Immagine copertina',
+        hasLanguage: true,
+        fields: [
+          { key: 'titolo', label: 'Titolo', main: true, type: 'text', placeholder: 'Es. Dylan Dog #1' },
+          { key: 'autore', label: 'Autore', main: true, type: 'text', placeholder: 'Es. Tiziano Sclavi' },
+          { key: 'editore', label: 'Editore', main: false, type: 'text', placeholder: 'Es. Sergio Bonelli Editore' },
+          { key: 'anno_pubblicazione', label: 'Anno pubblicazione', main: false, type: 'text', placeholder: 'Es. 1986' },
+          { key: 'lingua', label: 'Lingua', main: false, type: 'language' },
+          { key: 'formato_legatura', label: 'Formato e legatura', main: false, type: 'text', placeholder: 'Es. Brossurato 16x21 cm' },
+          { key: 'serie', label: 'Serie', main: false, type: 'text', placeholder: 'Es. Dylan Dog' },
+          { key: 'ean', label: 'EAN', main: false, type: 'text', placeholder: 'Codice EAN-13 / ISBN' }
+        ]
+      },
+      'Giochi da tavolo': {
+        imageLabel: 'Immagine scatola',
+        hasLanguage: true,
+        fields: [
+          { key: 'nome', label: 'Nome', main: true, type: 'text', placeholder: 'Es. Catan' },
+          { key: 'editore', label: 'Editore', main: true, type: 'text', placeholder: 'Es. Asmodee' },
+          { key: 'anno_pubblicazione', label: 'Anno pubblicazione', main: false, type: 'text', placeholder: 'Es. 1995' },
+          { key: 'lingua', label: 'Lingua', main: false, type: 'language' },
+          { key: 'giocatori', label: 'Giocatori', main: false, type: 'text', placeholder: 'Es. 3-4' },
+          { key: 'durata', label: 'Durata', main: false, type: 'text', placeholder: 'Es. 60-90 min' },
+          { key: 'ean', label: 'EAN', main: false, type: 'text', placeholder: 'Codice EAN-13 / UPC' }
+        ]
+      },
+      'Funko Pop': {
+        imageLabel: 'Immagine funko',
+        hasLanguage: false,
+        fields: [
+          { key: 'personaggio', label: 'Personaggio', main: true, type: 'text', placeholder: 'Es. Batman' },
+          { key: 'anno', label: 'Anno', main: false, type: 'text', placeholder: 'Es. 2022' },
+          { key: 'numero_pop', label: 'Numero Pop', main: false, type: 'text', placeholder: 'Es. #412' },
+          { key: 'serie', label: 'Serie', main: false, type: 'text', placeholder: 'Es. DC Heroes' },
+          { key: 'edizione', label: 'Edizione', main: false, type: 'text', placeholder: 'Es. Special Edition / Chase' },
+          { key: 'ean', label: 'EAN', main: false, type: 'text', placeholder: 'Codice EAN-13 / UPC' }
+        ]
+      },
+      'Lattine': {
+        imageLabel: 'Immagine lattina',
+        hasLanguage: true,
+        fields: [
+          { key: 'marca', label: 'Marca', main: true, type: 'text', placeholder: 'Es. Coca-Cola' },
+          { key: 'gusto', label: 'Gusto', main: true, type: 'text', placeholder: 'Es. Zero Zuccheri / Classica' },
+          { key: 'anno', label: 'Anno', main: false, type: 'text', placeholder: 'Es. 2024' },
+          { key: 'capacita', label: 'Capacità', main: false, type: 'text', placeholder: 'Es. 330 ml' },
+          { key: 'lingua', label: 'Lingua', main: false, type: 'language' },
+          { key: 'ean', label: 'EAN', main: false, type: 'text', placeholder: 'Codice EAN-13' }
+        ]
+      }
+    };
+
+    function createAllCollapsedMap() {
+      const map = {};
+      DEFAULT_CATEGORIES.forEach(c => { map[c] = true; });
+      return map;
+    }
+
+    // Stato globale
+    let appState = {
+      currentRoute: 'home', // Parte sempre da 'home' all'avvio o riavvio
+      theme: 'scuro', // 'scuro' | 'notte' | 'chiaro'
+      blockOrder: [...DEFAULT_CATEGORIES],
+      // Di default tutti i blocchi sono compressi (true = compresso)
+      collapsedBlocks: {
+        collection: createAllCollapsedMap(),
+        wishlist: createAllCollapsedMap()
+      },
+      sortBy: {
+        collection: 'recent_desc',
+        wishlist: 'recent_desc'
+      },
+      viewMode: {
+        collection: 'list', // 'list' | 'grid'
+        wishlist: 'list'
+      },
+      filterQuery: {
+        collection: '',
+        wishlist: ''
+      },
+      homeSearchQuery: '',
+      highlightedItemId: null,
+      collection: [],
+      wishlist: []
+    };
+
+    // Stato finestra di anteprima
+    let previewState = {
+      category: 'Fumetti',
+      imageData: '',
+      imageSource: '',
+      data: {},
+      notes: '',
+      tempCustomLanguage: '',
+      showCustomLangInput: false,
+      apiSummary: ''
+    };
+
+    // Stato fotocamera e scansione
+    let cameraStream = null;
+    let zxingReader = null;
+    let barcodeDetectorInterval = null;
+    let isScanningLocked = false;
+
+    /**
+     * =========================================================================
+     * LOGO LOOTDEX (PROPORZIONI FEDELI, SERRATURA UNITA INTERROTTA SOLO DALLA
+     * BARRA CENTRALE, ADATTIVO AI TEMI) + LOGHI CATEGORIE
+     * =========================================================================
+     */
+    function getLootDexChestLogoSvg(sizeClass = 'h-9 w-auto') {
+      return `
+        <svg class="${sizeClass} shrink-0 aspect-[144/112]" viewBox="0 0 144 112" fill="none" aria-hidden="true">
+          <g fill="none" stroke="var(--logo-stroke)" stroke-linecap="square" stroke-linejoin="miter">
+            <!-- Coperchio ampio e proporzionato -->
+            <path d="M36 50 V35 L50 22 H94 L108 35 V50" stroke-width="7.2" />
+            <!-- Corpo inferiore del baule ampio con angoli arrotondati -->
+            <path d="M36 56 V87 A12 12 0 0 0 48 99 H96 A12 12 0 0 0 108 87 V56" stroke-width="7.2" />
+            <!-- Serratura unica continua -->
+            <rect x="64.5" y="34" width="15" height="34" rx="2" fill="var(--logo-stroke)" stroke="none" />
+            <!-- Stacco netto della barra orizzontale centrale sul tema corrente -->
+            <line x1="16" y1="53" x2="128" y2="53" stroke="var(--logo-cut)" stroke-width="7.4" />
+            <!-- Barra orizzontale centrale -->
+            <line x1="16" y1="53" x2="128" y2="53" stroke="var(--logo-stroke)" stroke-width="4.2" />
+            <!-- 5 barre verticali interne -->
+            <line x1="48" y1="75" x2="48" y2="90" stroke-width="4.6" stroke-linecap="round" />
+            <line x1="58.6" y1="75" x2="58.6" y2="90" stroke-width="4.6" stroke-linecap="round" />
+            <line x1="72" y1="75" x2="72" y2="90" stroke-width="4.6" stroke-linecap="round" />
+            <line x1="85.4" y1="75" x2="85.4" y2="90" stroke-width="4.6" stroke-linecap="round" />
+            <line x1="96" y1="75" x2="96" y2="90" stroke-width="4.6" stroke-linecap="round" />
+          </g>
+        </svg>
+      `;
+    }
+
+    function getCategoryLogoSvg(category, sizeClass = 'w-5 h-5') {
+      switch (category) {
+        case 'Fumetti':
+          return `
+            <svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3" y="3" width="8" height="18" rx="1.8" fill="#38bdf8" fill-opacity="0.22" stroke="#38bdf8" stroke-width="1.8" />
+              <rect x="13" y="3" width="8" height="18" rx="1.8" fill="#38bdf8" fill-opacity="0.12" stroke="#7dd3fc" stroke-width="1.8" />
+              <line x1="5.5" y1="7.5" x2="8.5" y2="7.5" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" />
+              <line x1="15.5" y1="11.5" x2="18.5" y2="11.5" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+          `;
+        case 'Giochi da tavolo':
+          return `
+            <svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="#a855f7" fill-opacity="0.22" stroke="#a855f7" stroke-width="1.8" />
+              <circle cx="8.5" cy="8.5" r="1.4" fill="#a855f7" />
+              <circle cx="15.5" cy="8.5" r="1.4" fill="#a855f7" />
+              <circle cx="12" cy="12" r="1.4" fill="#a855f7" />
+              <circle cx="8.5" cy="15.5" r="1.4" fill="#a855f7" />
+              <circle cx="15.5" cy="15.5" r="1.4" fill="#a855f7" />
+            </svg>
+          `;
+        case 'Funko Pop':
+          return `
+            <svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="4" y="3.5" width="16" height="17" rx="4.5" fill="#f59e0b" fill-opacity="0.2" stroke="#f59e0b" stroke-width="1.8" />
+              <circle cx="9.2" cy="11.2" r="1.7" fill="#f59e0b" />
+              <circle cx="14.8" cy="11.2" r="1.7" fill="#f59e0b" />
+              <path d="M9.5 15.4c1.5 1 3.5 1 5 0" stroke="#f59e0b" stroke-width="1.7" stroke-linecap="round" />
+            </svg>
+          `;
+        case 'Lattine':
+        default:
+          return `
+            <svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="6.5" y="3.5" width="11" height="17" rx="2.5" fill="#10b981" fill-opacity="0.22" stroke="#10b981" stroke-width="1.8" />
+              <line x1="6.5" y1="7" x2="17.5" y2="7" stroke="#10b981" stroke-width="1.6" />
+              <line x1="6.5" y1="17" x2="17.5" y2="17" stroke="#10b981" stroke-width="1.6" />
+              <circle cx="12" cy="12" r="2.2" fill="#10b981" />
+            </svg>
+          `;
+      }
+    }
+
+    /**
+     * =========================================================================
+     * SALVATAGGIO LOCALE AUTOMATICO & RESET ALL'AVVIO
+     * =========================================================================
+     */
+    function loadState() {
+      try {
+        const rawStr = localStorage.getItem(STORAGE_KEY);
+        const parsed = rawStr ? JSON.parse(rawStr) : null;
+
+        const validOrder = Array.isArray(parsed?.blockOrder)
+          ? parsed.blockOrder.filter(c => DEFAULT_CATEGORIES.includes(c))
+          : [];
+        DEFAULT_CATEGORIES.forEach(c => {
+          if (!validOrder.includes(c)) validOrder.push(c);
+        });
+
+        const savedTheme = APP_THEMES.some(t => t.id === parsed?.theme) ? parsed.theme : 'scuro';
+
+        const validSorts = ['recent_desc', 'recent_asc', 'alpha_asc', 'alpha_desc'];
+        const colSort = validSorts.includes(parsed?.sortBy?.collection) ? parsed.sortBy.collection : 'recent_desc';
+        const wishSort = validSorts.includes(parsed?.sortBy?.wishlist) ? parsed.sortBy.wishlist : 'recent_desc';
+
+        const colView = ['list', 'grid'].includes(parsed?.viewMode?.collection) ? parsed.viewMode.collection : 'list';
+        const wishView = ['list', 'grid'].includes(parsed?.viewMode?.wishlist) ? parsed.viewMode.wishlist : 'list';
+
+        // All'avvio o riavvio apre sempre dalla Home Page con filtri e barra di ricerca resettati
+        appState = {
+          currentRoute: 'home',
+          theme: savedTheme,
+          blockOrder: validOrder,
+          collapsedBlocks: {
+            collection: createAllCollapsedMap(),
+            wishlist: createAllCollapsedMap()
+          },
+          sortBy: {
+            collection: colSort,
+            wishlist: wishSort
+          },
+          viewMode: {
+            collection: colView,
+            wishlist: wishView
+          },
+          filterQuery: {
+            collection: '',
+            wishlist: ''
+          },
+          homeSearchQuery: '',
+          highlightedItemId: null,
+          collection: Array.isArray(parsed?.collection) ? parsed.collection : [],
+          wishlist: Array.isArray(parsed?.wishlist) ? parsed.wishlist : []
+        };
+
+        applyTheme();
+      } catch (err) {
+        console.error('Errore lettura localStorage:', err);
+        applyTheme();
+      }
+    }
+
+    function saveState() {
+      try {
+        const payload = {
+          theme: appState.theme,
+          blockOrder: appState.blockOrder,
+          sortBy: appState.sortBy,
+          viewMode: appState.viewMode,
+          collection: appState.collection,
+          wishlist: appState.wishlist
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        return true;
+      } catch (err) {
+        console.error('Errore salvataggio localStorage:', err);
+        showDialog(
+          'Spazio locale esaurito',
+          'Non è stato possibile salvare automaticamente i dati nella memoria del browser. Esporta un backup JSON dalle Impostazioni.'
+        );
+        return false;
+      }
+    }
+
+    function applyTheme() {
+      document.body.setAttribute('data-theme', appState.theme);
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      const metaStatus = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+      if (appState.theme === 'chiaro') {
+        if (metaTheme) metaTheme.setAttribute('content', '#f8fafc');
+        if (metaStatus) metaStatus.setAttribute('content', 'default');
+      } else if (appState.theme === 'notte') {
+        if (metaTheme) metaTheme.setAttribute('content', '#0b1120');
+        if (metaStatus) metaStatus.setAttribute('content', 'black-translucent');
+      } else {
+        if (metaTheme) metaTheme.setAttribute('content', '#000000');
+        if (metaStatus) metaStatus.setAttribute('content', 'black-translucent');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * COMPRESSIONE AUTOMATICA IMMAGINI
+     * =========================================================================
+     */
+    function compressImageSourceToDataUrl(source, maxDim = 900, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            let width = img.width;
+            let height = img.height;
+            if (!width || !height) {
+              reject(new Error('Dimensioni immagine non valide'));
+              return;
+            }
+            if (width > maxDim || height > maxDim) {
+              if (width >= height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#090b10';
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch (e) {
+            reject(e);
+          }
+        };
+        img.onerror = (e) => reject(e);
+        img.src = source;
+      });
+    }
+
+    async function handleImageFileUpload(event, targetCallback = null) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const compressed = await compressImageSourceToDataUrl(reader.result, 900, 0.78);
+          if (targetCallback) {
+            targetCallback(compressed);
+          } else {
+            previewState.imageData = compressed;
+            previewState.imageSource = 'Caricata in locale (compressa)';
+            renderPreviewImageBox();
+          }
+          showToast('Immagine compressa e pronta');
+        } catch (err) {
+          console.error('Errore compressione immagine:', err);
+          showDialog('Errore immagine', 'Non è stato possibile elaborare l\'immagine selezionata.');
+        }
+      };
+      reader.onerror = () => {
+        showDialog('Errore lettura file', 'Impossibile leggere il file immagine scelto.');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /**
+     * =========================================================================
+     * CONTROLLO DOPPIONI ESCLUSIVAMENTE TRAMITE EAN (COLLEZIONE & WISHLIST)
+     * =========================================================================
+     */
+    function normalizeEan(val) {
+      return String(val || '').replace(/[^0-9A-Za-z]/g, '').trim().toUpperCase();
+    }
+
+    function findMatchingItemByEan(list, eanValue) {
+      const cleanEan = normalizeEan(eanValue);
+      if (!cleanEan) return null;
+      return list.find(existing => normalizeEan(existing.data?.ean) === cleanEan) || null;
+    }
+
+    function getItemListHeadline(item) {
+      const d = item.data || {};
+      switch (item.category) {
+        case 'Fumetti':
+          return d.titolo || 'Fumetto senza titolo';
+        case 'Giochi da tavolo':
+          return d.nome || 'Gioco senza nome';
+        case 'Funko Pop':
+          return d.personaggio || 'Funko Pop senza personaggio';
+        case 'Lattine':
+          return d.marca || d.gusto || 'Lattina';
+        default:
+          return 'Oggetto';
+      }
+    }
+
+    function getItemGridHeadline(item) {
+      const d = item.data || {};
+      if (item.category === 'Lattine') {
+        return [d.marca, d.gusto].filter(Boolean).join(' - ') || 'Lattina';
+      }
+      return getItemListHeadline(item);
+    }
+
+    function getItemListSubDetails(item) {
+      const d = item.data || {};
+      switch (item.category) {
+        case 'Fumetti':
+          return [
+            { label: 'Autore', value: d.autore || '—' },
+            { label: 'Editore', value: d.editore || '—' }
+          ];
+        case 'Giochi da tavolo':
+          return [
+            { label: 'Giocatori', value: d.giocatori || '—' },
+            { label: 'Durata', value: d.durata || '—' }
+          ];
+        case 'Funko Pop':
+          return [
+            { label: 'Numero Pop', value: d.numero_pop || '—' },
+            { label: 'Serie', value: d.serie || '—' }
+          ];
+        case 'Lattine':
+          return [
+            { label: 'Gusto', value: d.gusto || '—' },
+            { label: 'Capacità', value: d.capacita || '—' }
+          ];
+        default:
+          return [];
+      }
+    }
+
+    function createRecord(category, data, imageData, notes, targetList) {
+      const now = Date.now();
+      const record = {
+        id: 'obj_' + now + '_' + Math.random().toString(36).slice(2, 7),
+        category,
+        data: { ...data },
+        imageData: imageData || '',
+        notes: String(notes || '').trim(),
+        createdAt: now,
+        updatedAt: now
+      };
+      if (targetList === 'collection') {
+        record.quantity = 1;
+      }
+      return record;
+    }
+
+    async function processSaveCandidate(candidate, targetList, options = {}) {
+      const { fromWishlistId = null, onSuccess = null } = options;
+      const candidateEan = candidate.data?.ean;
+
+      if (targetList === 'collection') {
+        const existingCol = findMatchingItemByEan(appState.collection, candidateEan);
+        if (existingCol) {
+          const confirmed = await showConfirmDialog(
+            'EAN già presente in Collezione',
+            `Il codice EAN "${normalizeEan(candidateEan)}" è già presente nella tua Collezione ("${getItemListHeadline(existingCol)}", quantità attuale: ${existingCol.quantity || 1}). Vuoi unificare sull'oggetto esistente e aumentare la quantità a ${(existingCol.quantity || 1) + 1}?`,
+            'Unifica (+1)',
+            'Annulla'
+          );
+          if (!confirmed) return false;
+
+          existingCol.quantity = (existingCol.quantity || 1) + 1;
+          existingCol.updatedAt = Date.now();
+          if (!existingCol.imageData && candidate.imageData) {
+            existingCol.imageData = candidate.imageData;
+          }
+          if (candidate.notes && !existingCol.notes) {
+            existingCol.notes = candidate.notes;
+          }
+          Object.keys(candidate.data || {}).forEach((k) => {
+            if (!existingCol.data[k] && candidate.data[k]) {
+              existingCol.data[k] = candidate.data[k];
+            }
+          });
+
+          if (fromWishlistId) {
+            appState.wishlist = appState.wishlist.filter(w => w.id !== fromWishlistId);
+          } else {
+            const matchingWish = findMatchingItemByEan(appState.wishlist, candidateEan);
+            if (matchingWish) {
+              appState.wishlist = appState.wishlist.filter(w => w.id !== matchingWish.id);
+            }
+          }
+
+          saveState();
+          appState.highlightedItemId = existingCol.id;
+          if (onSuccess) onSuccess();
+          showToast(`Quantità aggiornata a x${existingCol.quantity}`);
+          return true;
+        }
+
+        const newColItem = createRecord(
+          candidate.category,
+          candidate.data,
+          candidate.imageData,
+          candidate.notes,
+          'collection'
+        );
+        appState.collection.unshift(newColItem);
+
+        if (fromWishlistId) {
+          appState.wishlist = appState.wishlist.filter(w => w.id !== fromWishlistId);
+        } else {
+          const matchingWish = findMatchingItemByEan(appState.wishlist, candidateEan);
+          if (matchingWish) {
+            appState.wishlist = appState.wishlist.filter(w => w.id !== matchingWish.id);
+          }
+        }
+
+        saveState();
+        appState.highlightedItemId = newColItem.id;
+        if (onSuccess) onSuccess();
+        showToast('Aggiunto alla Collezione');
+        return true;
+      }
+
+      if (targetList === 'wishlist') {
+        const existingWish = findMatchingItemByEan(appState.wishlist, candidateEan);
+        if (existingWish) {
+          showDialog(
+            'EAN già presente in Wishlist',
+            'Questo codice EAN è già presente nella tua Wishlist e non può essere aggiunto una seconda volta.'
+          );
+          return false;
+        }
+
+        const existingCol = findMatchingItemByEan(appState.collection, candidateEan);
+        if (existingCol) {
+          const confirmed = await showConfirmDialog(
+            'EAN già presente in Collezione',
+            `Il codice EAN "${normalizeEan(candidateEan)}" è già presente nella tua Collezione ("${getItemListHeadline(existingCol)}"). Vuoi aggiungerlo comunque alla Wishlist?`,
+            'Conferma',
+            'Annulla'
+          );
+          if (!confirmed) return false;
+        }
+
+        const newWishItem = createRecord(
+          candidate.category,
+          candidate.data,
+          candidate.imageData,
+          candidate.notes,
+          'wishlist'
+        );
+        appState.wishlist.unshift(newWishItem);
+        saveState();
+        appState.highlightedItemId = newWishItem.id;
+        if (onSuccess) onSuccess();
+        showToast('Aggiunto alla Wishlist');
+        return true;
+      }
+
+      return false;
+    }
+
+    /**
+     * =========================================================================
+     * RICERCA API (FUMETTI, LATTINE, GIOCHI DA TAVOLO, FUNKO POP)
+     * =========================================================================
+     */
+    async function fetchJsonSafe(url, timeoutMs = 8000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) return { ok: false, status: res.status, data: null };
+        const data = await res.json();
+        return { ok: true, status: res.status, data };
+      } catch (err) {
+        clearTimeout(timer);
+        return { ok: false, status: 0, data: null, error: err };
+      }
+    }
+
+    function isbn13ToIsbn10(isbn13) {
+      const digits = String(isbn13 || '').replace(/[^0-9]/g, '');
+      if (digits.length !== 13 || !digits.startsWith('978')) return null;
+      const core = digits.slice(3, 12);
+      let sum = 0;
+      for (let i = 0; i < 9; i++) {
+        sum += parseInt(core[i], 10) * (10 - i);
+      }
+      const rem = 11 - (sum % 11);
+      const check = rem === 10 ? 'X' : rem === 11 ? '0' : String(rem);
+      return core + check;
+    }
+
+    async function lookupByEanCode(rawCode) {
+      const cleanCode = String(rawCode || '').replace(/[^0-9A-Za-z]/g, '').trim();
+      const statusEl = document.getElementById('api-lookup-status');
+
+      if (!cleanCode) {
+        statusEl.textContent = 'Inserisci un codice EAN-13 valido oppure usa l\'inserimento manuale.';
+        return;
+      }
+
+      statusEl.textContent = `Ricerca codice ${cleanCode} in corso sulle API...`;
+
+      let foundCategory = null;
+      let foundFields = { ean: cleanCode };
+      let foundImage = '';
+      let sourcesUsed = [];
+      let notesFromApi = [];
+
+      const isBookPrefix = cleanCode.startsWith('978') || cleanCode.startsWith('979');
+      const isbn10 = isbn13ToIsbn10(cleanCode);
+
+      // 1. Fumetti: Google Books + Open Library (Search + Books bibkeys)
+      if (isBookPrefix) {
+        const gbQueries = [
+          `https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(cleanCode)}`,
+          isbn10 ? `https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(isbn10)}` : null,
+          `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(cleanCode)}`
+        ].filter(Boolean);
+
+        for (const gbUrl of gbQueries) {
+          const gbRes = await fetchJsonSafe(gbUrl);
+          if (gbRes.ok && gbRes.data && Array.isArray(gbRes.data.items) && gbRes.data.items.length > 0) {
+            const vol = gbRes.data.items[0].volumeInfo || {};
+            foundCategory = 'Fumetti';
+            if (!sourcesUsed.includes('Google Books')) sourcesUsed.push('Google Books');
+            if (!foundFields.titolo && vol.title) {
+              foundFields.titolo = vol.subtitle ? `${vol.title} - ${vol.subtitle}` : vol.title;
+            }
+            if (!foundFields.autore && Array.isArray(vol.authors)) {
+              foundFields.autore = vol.authors.join(', ');
+            }
+            if (!foundFields.editore && vol.publisher) {
+              foundFields.editore = vol.publisher;
+            }
+            if (!foundFields.anno_pubblicazione && vol.publishedDate) {
+              foundFields.anno_pubblicazione = String(vol.publishedDate).slice(0, 4);
+            }
+            if (!foundFields.lingua && vol.language) {
+              const langUpper = String(vol.language).toUpperCase();
+              if (langUpper.startsWith('IT')) foundFields.lingua = 'ITA';
+              else if (langUpper.startsWith('EN')) foundFields.lingua = 'ENG';
+              else foundFields.lingua = langUpper;
+            }
+            if (!foundImage && vol.imageLinks) {
+              foundImage = (
+                vol.imageLinks.extraLarge ||
+                vol.imageLinks.large ||
+                vol.imageLinks.medium ||
+                vol.imageLinks.thumbnail ||
+                vol.imageLinks.smallThumbnail ||
+                ''
+              ).replace(/^http:\/\//i, 'https://');
+            }
+            if (foundFields.titolo && foundFields.autore) break;
+          }
+        }
+
+        const [olBooksRes, olSearchRes] = await Promise.all([
+          fetchJsonSafe(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(cleanCode)}&jscmd=data&format=json`),
+          fetchJsonSafe(`https://openlibrary.org/search.json?isbn=${encodeURIComponent(cleanCode)}&limit=1`)
+        ]);
+
+        if (olBooksRes.ok && olBooksRes.data && olBooksRes.data[`ISBN:${cleanCode}`]) {
+          const book = olBooksRes.data[`ISBN:${cleanCode}`];
+          foundCategory = 'Fumetti';
+          if (!sourcesUsed.includes('Open Library')) sourcesUsed.push('Open Library');
+          if (!foundFields.titolo && book.title) foundFields.titolo = book.title;
+          if (!foundFields.autore && Array.isArray(book.authors)) {
+            foundFields.autore = book.authors.map(a => a.name).join(', ');
+          }
+          if (!foundFields.editore && Array.isArray(book.publishers) && book.publishers.length > 0) {
+            foundFields.editore = book.publishers[0].name || '';
+          }
+          if (!foundFields.anno_pubblicazione && book.publish_date) {
+            const matchYear = String(book.publish_date).match(/\d{4}/);
+            if (matchYear) foundFields.anno_pubblicazione = matchYear[0];
+          }
+          if (!foundImage && book.cover) {
+            foundImage = book.cover.large || book.cover.medium || book.cover.small || '';
+          }
+        }
+
+        if (olSearchRes.ok && olSearchRes.data && Array.isArray(olSearchRes.data.docs) && olSearchRes.data.docs.length > 0) {
+          const doc = olSearchRes.data.docs[0];
+          foundCategory = 'Fumetti';
+          if (!sourcesUsed.includes('Open Library')) sourcesUsed.push('Open Library');
+          if (!foundFields.titolo && doc.title) foundFields.titolo = doc.title;
+          if (!foundFields.autore && Array.isArray(doc.author_name)) {
+            foundFields.autore = doc.author_name.join(', ');
+          }
+          if (!foundFields.editore && Array.isArray(doc.publisher) && doc.publisher.length > 0) {
+            foundFields.editore = doc.publisher[0];
+          }
+          if (!foundFields.anno_pubblicazione && doc.first_publish_year) {
+            foundFields.anno_pubblicazione = String(doc.first_publish_year);
+          }
+          if (!foundFields.lingua && Array.isArray(doc.language) && doc.language.length > 0) {
+            const l = String(doc.language[0]).toUpperCase();
+            if (l.startsWith('ITA') || l === 'IT') foundFields.lingua = 'ITA';
+            else if (l.startsWith('ENG') || l === 'EN') foundFields.lingua = 'ENG';
+          }
+          if (!foundImage && doc.cover_i) {
+            foundImage = `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`;
+          }
+        }
+
+        if (foundCategory === 'Fumetti' && !foundImage) {
+          foundImage = `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(cleanCode)}-L.jpg?default=false`;
+        }
+      }
+
+      // 2. Lattine: Open Food Facts
+      if (!foundCategory && !isBookPrefix) {
+        const offRes = await fetchJsonSafe(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleanCode)}.json`);
+        if (offRes.ok && offRes.data && offRes.data.status === 1 && offRes.data.product) {
+          const prod = offRes.data.product;
+          foundCategory = 'Lattine';
+          sourcesUsed.push('Open Food Facts');
+          foundFields.marca = prod.brands ? String(prod.brands).split(',')[0].trim() : '';
+          foundFields.gusto = prod.product_name_it || prod.product_name || prod.generic_name || '';
+          foundFields.capacita = prod.quantity || '';
+          if (prod.lang) {
+            const l = String(prod.lang).toUpperCase();
+            if (l.startsWith('IT')) foundFields.lingua = 'ITA';
+            else if (l.startsWith('EN')) foundFields.lingua = 'ENG';
+            else foundFields.lingua = l;
+          }
+          foundImage = prod.image_front_url || prod.image_url || '';
+        }
+      }
+
+      // 3. Giochi da tavolo & Funko Pop (e fallback Fumetti): UPCitemdb
+      if (!foundCategory || (foundCategory === 'Fumetti' && !foundFields.titolo)) {
+        const upcRes = await fetchJsonSafe(`https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(cleanCode)}`);
+        if (upcRes.ok && upcRes.data && Array.isArray(upcRes.data.items) && upcRes.data.items.length > 0) {
+          const item = upcRes.data.items[0];
+          const rawCat = String(item.category || '').toLowerCase();
+          const titleText = String(item.title || '');
+          const combinedText = (rawCat + ' ' + titleText).toLowerCase();
+
+          if (!sourcesUsed.includes('UPCitemdb')) sourcesUsed.push('UPCitemdb');
+
+          if (isBookPrefix || combinedText.includes('book') || combinedText.includes('comic') || combinedText.includes('manga') || combinedText.includes('fumett')) {
+            foundCategory = 'Fumetti';
+            if (!foundFields.titolo) foundFields.titolo = titleText;
+            if (!foundFields.editore && item.brand) foundFields.editore = item.brand;
+          } else if (combinedText.includes('funko') || combinedText.includes('pop!')) {
+            foundCategory = 'Funko Pop';
+            foundFields.personaggio = titleText;
+            foundFields.serie = item.brand || '';
+            const popMatch = titleText.match(/#?\s*(\d{1,4})/);
+            if (popMatch) foundFields.numero_pop = '#' + popMatch[1].replace(/^#/, '');
+          } else {
+            foundCategory = 'Giochi da tavolo';
+            foundFields.nome = titleText;
+            foundFields.editore = item.brand || '';
+          }
+
+          if (!foundImage && Array.isArray(item.images) && item.images.length > 0) {
+            foundImage = String(item.images[0]).replace(/^http:\/\//i, 'https://');
+          }
+        } else if (!upcRes.ok && upcRes.status === 429) {
+          notesFromApi.push('Limite giornaliero gratuito UPCitemdb raggiunto.');
+        }
+      }
+
+      // Fallback Open Food Facts
+      if (!foundCategory) {
+        const offFallback = await fetchJsonSafe(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleanCode)}.json`);
+        if (offFallback.ok && offFallback.data && offFallback.data.status === 1 && offFallback.data.product) {
+          const prod = offFallback.data.product;
+          foundCategory = 'Lattine';
+          sourcesUsed.push('Open Food Facts');
+          foundFields.marca = prod.brands ? String(prod.brands).split(',')[0].trim() : '';
+          foundFields.gusto = prod.product_name_it || prod.product_name || prod.generic_name || '';
+          foundFields.capacita = prod.quantity || '';
+          foundImage = prod.image_front_url || prod.image_url || '';
+        }
+      }
+
+      let finalImageData = '';
+      let imageSourceText = '';
+      if (foundImage) {
+        try {
+          finalImageData = await compressImageSourceToDataUrl(foundImage, 900, 0.78);
+          imageSourceText = `Immagine ufficiale (${sourcesUsed.join(', ')})`;
+        } catch (_) {
+          if (!foundImage.includes('default=false')) {
+            finalImageData = foundImage;
+            imageSourceText = `Immagine ufficiale (${sourcesUsed.join(', ')})`;
+          }
+        }
+      }
+
+      stopCameraScan();
+      closeScannerModal();
+
+      const targetCategory = foundCategory || (isBookPrefix ? 'Fumetti' : 'Giochi da tavolo');
+      const hasAnyDetail = Object.keys(foundFields).some(k => k !== 'ean' && Boolean(foundFields[k]));
+      const summaryMessage = hasAnyDetail
+        ? `Dati trovati tramite ${sourcesUsed.join(' + ')} (categoria proposta: ${targetCategory}).`
+        : `Nessun dato completo trovato online per ${cleanCode}. Compila o correggi a mano i campi.`;
+
+      openPreviewWithPayload({
+        category: targetCategory,
+        data: foundFields,
+        imageData: finalImageData,
+        imageSource: imageSourceText,
+        notes: notesFromApi.join(' '),
+        apiSummary: summaryMessage
+      });
+    }
+
+    /**
+     * =========================================================================
+     * SCANSIONE FOTOCAMERA (BarcodeDetector + fallback @zxing/library)
+     * =========================================================================
+     */
+    async function startCameraScan() {
+      const videoEl = document.getElementById('camera-video');
+      const statusEl = document.getElementById('camera-status');
+      const btnStart = document.getElementById('btn-start-camera');
+      const btnStop = document.getElementById('btn-stop-camera');
+
+      stopCameraScan();
+      isScanningLocked = false;
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        statusEl.textContent = 'Fotocamera non supportata qui: inserisci il codice o compila a mano.';
+        return;
+      }
+
+      try {
+        statusEl.textContent = 'Accesso alla fotocamera in corso...';
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+
+        videoEl.srcObject = cameraStream;
+        await videoEl.play();
+
+        btnStart.classList.add('hidden');
+        btnStop.classList.remove('hidden');
+        statusEl.textContent = 'Inquadra il codice a barre EAN-13...';
+
+        if ('BarcodeDetector' in window) {
+          try {
+            const detector = new window.BarcodeDetector({
+              formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128']
+            });
+            barcodeDetectorInterval = setInterval(async () => {
+              if (isScanningLocked || videoEl.readyState < 2) return;
+              try {
+                const barcodes = await detector.detect(videoEl);
+                if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+                  isScanningLocked = true;
+                  const code = barcodes[0].rawValue.trim();
+                  document.getElementById('ean-input').value = code;
+                  statusEl.textContent = `Codice rilevato: ${code}`;
+                  await lookupByEanCode(code);
+                }
+              } catch (_) {}
+            }, 350);
+            return;
+          } catch (_) {}
+        }
+
+        if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+          zxingReader = new window.ZXing.BrowserMultiFormatReader();
+          zxingReader.decodeFromStream(cameraStream, videoEl, async (result) => {
+            if (isScanningLocked) return;
+            if (result && result.getText) {
+              isScanningLocked = true;
+              const code = result.getText().trim();
+              document.getElementById('ean-input').value = code;
+              statusEl.textContent = `Codice rilevato: ${code}`;
+              await lookupByEanCode(code);
+            }
+          });
+        } else {
+          statusEl.textContent = 'Scansione automatica non disponibile: digita il codice o compila a mano.';
+        }
+      } catch (err) {
+        console.error('Errore accesso fotocamera:', err);
+        statusEl.textContent = 'Permesso fotocamera negato o non disponibile.';
+      }
+    }
+
+    function stopCameraScan() {
+      if (barcodeDetectorInterval) {
+        clearInterval(barcodeDetectorInterval);
+        barcodeDetectorInterval = null;
+      }
+      if (zxingReader) {
+        try { zxingReader.reset(); } catch (_) {}
+        zxingReader = null;
+      }
+      if (cameraStream) {
+        try { cameraStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+        cameraStream = null;
+      }
+      const videoEl = document.getElementById('camera-video');
+      if (videoEl) videoEl.srcObject = null;
+
+      const btnStart = document.getElementById('btn-start-camera');
+      const btnStop = document.getElementById('btn-stop-camera');
+      if (btnStart) btnStart.classList.remove('hidden');
+      if (btnStop) btnStop.classList.add('hidden');
+    }
+
+    function openScannerModal() {
+      document.getElementById('ean-input').value = '';
+      document.getElementById('api-lookup-status').textContent = '';
+      document.getElementById('camera-status').textContent = 'Tocca "Avvia camera" per scansionare oppure inserisci il codice.';
+      const modal = document.getElementById('scanner-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeScannerModal() {
+      stopCameraScan();
+      const modal = document.getElementById('scanner-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleEanLookupFromInput() {
+      const val = document.getElementById('ean-input').value;
+      lookupByEanCode(val);
+    }
+
+    /**
+     * =========================================================================
+     * FINESTRA DI ANTEPRIMA & AVVISO ROSSO EAN GIÀ PRESENTE
+     * =========================================================================
+     */
+    function openManualPreview() {
+      stopCameraScan();
+      closeScannerModal();
+      openPreviewWithPayload({
+        category: appState.blockOrder[0] || 'Fumetti',
+        data: {},
+        imageData: '',
+        imageSource: '',
+        notes: '',
+        apiSummary: 'Inserimento manuale senza codice a barre: compila i campi desiderati.'
+      });
+    }
+
+    function openPreviewWithPayload(payload) {
+      previewState = {
+        category: DEFAULT_CATEGORIES.includes(payload.category) ? payload.category : 'Fumetti',
+        imageData: payload.imageData || '',
+        imageSource: payload.imageSource || '',
+        data: { ...(payload.data || {}) },
+        notes: payload.notes || '',
+        tempCustomLanguage: '',
+        showCustomLangInput: false,
+        apiSummary: payload.apiSummary || 'Verifica o modifica i campi prima di confermare'
+      };
+
+      const catSelect = document.getElementById('preview-category');
+      catSelect.innerHTML = appState.blockOrder
+        .map(cat => `<option value="${escapeAttr(cat)}" ${cat === previewState.category ? 'selected' : ''}>${escapeHtml(cat)}</option>`)
+        .join('');
+
+      document.getElementById('preview-api-note').textContent = previewState.apiSummary;
+      document.getElementById('preview-notes').value = previewState.notes;
+
+      renderPreviewEanDuplicateBanner();
+      renderPreviewImageBox();
+      renderPreviewDynamicFields();
+
+      const modal = document.getElementById('preview-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePreviewModal() {
+      const modal = document.getElementById('preview-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderPreviewEanDuplicateBanner() {
+      const bannerEl = document.getElementById('preview-ean-duplicate-banner');
+      if (!bannerEl) return;
+
+      const currentEan = previewState.data?.ean || '';
+      const inCollection = findMatchingItemByEan(appState.collection, currentEan);
+      const inWishlist = findMatchingItemByEan(appState.wishlist, currentEan);
+
+      const messages = [];
+      if (inCollection) {
+        messages.push('EAN già presente in collezione');
+      }
+      if (inWishlist) {
+        messages.push('EAN già presente in wishlist');
+      }
+
+      if (messages.length === 0) {
+        bannerEl.innerHTML = '';
+        bannerEl.classList.add('hidden');
+      } else {
+        bannerEl.innerHTML = messages
+          .map(msg => `<p class="text-sm font-bold text-red-500">${escapeHtml(msg)}</p>`)
+          .join('');
+        bannerEl.classList.remove('hidden');
+      }
+    }
+
+    function onPreviewCategoryChange() {
+      collectPreviewFormValues();
+      const newCat = document.getElementById('preview-category').value;
+      previewState.category = newCat;
+      previewState.tempCustomLanguage = '';
+      previewState.showCustomLangInput = false;
+      renderPreviewEanDuplicateBanner();
+      renderPreviewImageBox();
+      renderPreviewDynamicFields();
+    }
+
+    function renderPreviewImageBox() {
+      const schema = CATEGORY_SCHEMAS[previewState.category];
+      document.getElementById('preview-image-label').textContent =
+        (schema ? schema.imageLabel : 'Immagine') + ' *';
+
+      const imgEl = document.getElementById('preview-image-el');
+      const phEl = document.getElementById('preview-image-placeholder');
+      const badgeEl = document.getElementById('preview-image-source-badge');
+      const clearBtn = document.getElementById('btn-clear-image');
+
+      if (previewState.imageData) {
+        imgEl.src = previewState.imageData;
+        imgEl.classList.remove('hidden');
+        phEl.classList.add('hidden');
+        badgeEl.textContent = previewState.imageSource || 'Immagine presente';
+        clearBtn.classList.remove('hidden');
+      } else {
+        imgEl.src = '';
+        imgEl.classList.add('hidden');
+        phEl.classList.remove('hidden');
+        badgeEl.textContent = 'Nessuna immagine impostata';
+        clearBtn.classList.add('hidden');
+      }
+    }
+
+    function clearPreviewImage() {
+      previewState.imageData = '';
+      previewState.imageSource = '';
+      renderPreviewImageBox();
+    }
+
+    function onPreviewFieldInput(key, value) {
+      previewState.data[key] = value;
+      if (key === 'ean') {
+        renderPreviewEanDuplicateBanner();
+      }
+    }
+
+    function renderPreviewDynamicFields() {
+      const schema = CATEGORY_SCHEMAS[previewState.category];
+      const container = document.getElementById('preview-dynamic-fields');
+      if (!schema) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = schema.fields.map((field) => {
+        const currentVal = previewState.data[field.key] || '';
+        const badgeMain = field.main ? ' *' : '';
+
+        if (field.type === 'language') {
+          const isDefaultLang = DEFAULT_LANGUAGES.includes(currentVal);
+          const customActiveVal = (!isDefaultLang && currentVal) ? currentVal : previewState.tempCustomLanguage;
+
+          return `
+            <div class="surface-card border rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <label for="field-${field.key}" class="text-xs font-semibold uppercase tracking-wider text-sub">
+                  ${escapeHtml(field.label)}${badgeMain}
+                </label>
+                <button
+                  type="button"
+                  onclick="toggleCustomLanguageInput()"
+                  class="text-xs font-semibold accent-text hover:underline"
+                >
+                  + Aggiungi lingua al volo
+                </button>
+              </div>
+              <select
+                id="field-${field.key}"
+                onchange="onLanguageSelectChange(this.value)"
+                class="w-full px-3.5 py-2.5 rounded-xl border surface-input text-sm font-medium"
+              >
+                <option value="" ${!currentVal ? 'selected' : ''}>Seleziona lingua...</option>
+                <option value="ITA" ${currentVal === 'ITA' ? 'selected' : ''}>ITA</option>
+                <option value="ENG" ${currentVal === 'ENG' ? 'selected' : ''}>ENG</option>
+                ${customActiveVal ? `<option value="${escapeAttr(customActiveVal)}" selected>${escapeHtml(customActiveVal)} (solo questo oggetto)</option>` : ''}
+              </select>
+              <div id="custom-lang-box" class="${previewState.showCustomLangInput ? '' : 'hidden'} pt-1">
+                <div class="flex gap-2">
+                  <input
+                    type="text"
+                    id="custom-lang-input"
+                    value="${escapeAttr(customActiveVal)}"
+                    placeholder="Es. FRA, JPN, ESP..."
+                    class="flex-1 min-w-0 px-3 py-2 rounded-xl border surface-input text-sm"
+                  />
+                  <button
+                    type="button"
+                    onclick="applyCustomLanguage()"
+                    class="px-3.5 py-2 rounded-xl text-xs font-semibold accent-bg shrink-0"
+                  >
+                    Usa ora
+                  </button>
+                </div>
+                <p class="text-[11px] text-dim mt-1">
+                  Valida solo per questo oggetto: non resterà tra le voci selezionabili per gli oggetti successivi.
+                </p>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div>
+            <label for="field-${field.key}" class="block text-xs font-semibold uppercase tracking-wider text-sub mb-1.5">
+              ${escapeHtml(field.label)}${badgeMain}
+            </label>
+            <input
+              type="text"
+              id="field-${field.key}"
+              value="${escapeAttr(currentVal)}"
+              oninput="onPreviewFieldInput('${field.key}', this.value)"
+              placeholder="${escapeAttr(field.placeholder || '')}"
+              class="w-full px-3.5 py-2.5 rounded-xl border surface-input text-sm"
+            />
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleCustomLanguageInput() {
+      previewState.showCustomLangInput = !previewState.showCustomLangInput;
+      const box = document.getElementById('custom-lang-box');
+      if (box) {
+        box.classList.toggle('hidden', !previewState.showCustomLangInput);
+        if (previewState.showCustomLangInput) {
+          const inp = document.getElementById('custom-lang-input');
+          if (inp) inp.focus();
+        }
+      }
+    }
+
+    function onLanguageSelectChange(val) {
+      previewState.data.lingua = val;
+      if (DEFAULT_LANGUAGES.includes(val) || !val) {
+        previewState.tempCustomLanguage = '';
+      }
+    }
+
+    function applyCustomLanguage() {
+      const inp = document.getElementById('custom-lang-input');
+      if (!inp) return;
+      const customVal = inp.value.trim();
+      if (!customVal) {
+        showToast('Inserisci una lingua per questo oggetto');
+        return;
+      }
+      previewState.tempCustomLanguage = customVal;
+      previewState.data.lingua = customVal;
+      previewState.showCustomLangInput = false;
+      renderPreviewDynamicFields();
+      showToast(`Lingua "${customVal}" impostata solo per questo oggetto`);
+    }
+
+    function collectPreviewFormValues() {
+      const schema = CATEGORY_SCHEMAS[previewState.category];
+      if (!schema) return;
+      const collected = {};
+      schema.fields.forEach((field) => {
+        const el = document.getElementById(`field-${field.key}`);
+        collected[field.key] = el ? el.value.trim() : (previewState.data[field.key] || '');
+      });
+      previewState.data = collected;
+      previewState.notes = document.getElementById('preview-notes').value.trim();
+    }
+
+    async function confirmPreviewToTarget(targetList) {
+      collectPreviewFormValues();
+
+      const candidate = {
+        category: previewState.category,
+        data: { ...previewState.data },
+        imageData: previewState.imageData,
+        notes: previewState.notes
+      };
+
+      await processSaveCandidate(candidate, targetList, {
+        onSuccess: () => {
+          closePreviewModal();
+          const targetRoute = targetList === 'collection' ? 'collection' : 'wishlist';
+          appState.filterQuery[targetRoute] = '';
+          appState.homeSearchQuery = '';
+          appState.collapsedBlocks[targetRoute] = createAllCollapsedMap();
+          appState.collapsedBlocks[targetRoute][candidate.category] = false;
+          appState.currentRoute = targetRoute;
+          updateBottomNavActive();
+          renderCurrentRoute();
+        }
+      });
+    }
+
+    /**
+     * =========================================================================
+     * NAVIGAZIONE E RESET AUTOMATICO DEI FILTRI AL CAMBIO SCHERMATA
+     * =========================================================================
+     */
+    function navigateTo(route, options = {}) {
+      if (!['home', 'collection', 'wishlist', 'settings'].includes(route)) {
+        route = 'home';
+      }
+
+      appState.homeSearchQuery = '';
+      appState.filterQuery.collection = '';
+      appState.filterQuery.wishlist = '';
+
+      if (route === 'collection' || route === 'wishlist') {
+        appState.collapsedBlocks[route] = createAllCollapsedMap();
+        if (options.expandOnlyCategory && DEFAULT_CATEGORIES.includes(options.expandOnlyCategory)) {
+          appState.collapsedBlocks[route][options.expandOnlyCategory] = false;
+        }
+      }
+
+      appState.currentRoute = route;
+      updateBottomNavActive();
+      renderCurrentRoute();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateBottomNavActive() {
+      const map = {
+        home: document.getElementById('nav-home'),
+        collection: document.getElementById('nav-collection'),
+        wishlist: document.getElementById('nav-wishlist')
+      };
+
+      Object.entries(map).forEach(([key, btn]) => {
+        if (!btn) return;
+        if (appState.currentRoute === key) {
+          btn.classList.add('accent-soft-bg');
+          btn.classList.remove('text-sub');
+        } else {
+          btn.classList.remove('accent-soft-bg');
+          btn.classList.add('text-sub');
+        }
+      });
+    }
+
+    function renderCurrentRoute() {
+      const container = document.getElementById('main-content');
+      if (appState.currentRoute === 'home') {
+        container.innerHTML = renderHomeView();
+      } else if (appState.currentRoute === 'collection') {
+        container.innerHTML = renderListView('collection');
+      } else if (appState.currentRoute === 'wishlist') {
+        container.innerHTML = renderListView('wishlist');
+      } else if (appState.currentRoute === 'settings') {
+        container.innerHTML = renderSettingsView();
+      }
+
+      if (appState.highlightedItemId) {
+        const targetEl = document.getElementById(`card-${appState.highlightedItemId}`);
+        if (targetEl) {
+          setTimeout(() => {
+            targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 120);
+        }
+        const idToClear = appState.highlightedItemId;
+        appState.highlightedItemId = null;
+        setTimeout(() => {
+          const el = document.getElementById(`card-${idToClear}`);
+          if (el) el.classList.remove('item-highlight');
+        }, 2400);
+      }
+    }
+
+    /**
+     * -------------------------------------------------------------------------
+     * VISTA 1: HOME PAGE
+     * -------------------------------------------------------------------------
+     */
+    function matchesAnyField(item, queryLower) {
+      if (!queryLower) return true;
+      const cat = String(item.category || '').toLowerCase();
+      const notes = String(item.notes || '').toLowerCase();
+      const fieldValues = Object.values(item.data || {}).map(v => String(v || '').toLowerCase());
+      return (
+        cat.includes(queryLower) ||
+        notes.includes(queryLower) ||
+        fieldValues.some(val => val.includes(queryLower))
+      );
+    }
+
+    function renderHomeView() {
+      const q = appState.homeSearchQuery.trim().toLowerCase();
+      const searchResults = q
+        ? appState.collection.filter(item => matchesAnyField(item, q))
+        : [];
+
+      const totalCollectionQty = appState.collection.reduce((sum, item) => sum + (item.quantity || 1), 0);
+      const totalWishlistCount = appState.wishlist.length;
+
+      return `
+        <div class="space-y-6">
+          <!-- Header Home: Logo LootDex proporzionato a sinistra, scritta "LootDex" leggermente spostata a destra, Impostazioni a destra -->
+          <header class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-4 min-w-0">
+              ${getLootDexChestLogoSvg('h-9 w-auto')}
+              <h1 class="text-2xl font-extrabold tracking-tight text-main truncate">LootDex</h1>
+            </div>
+            <button
+              type="button"
+              onclick="navigateTo('settings')"
+              class="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl surface-card border text-xs font-semibold text-main transition active:scale-95 shrink-0"
+              aria-label="Impostazioni"
+            >
+              <svg class="w-4 h-4 accent-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+              <span>Impostazioni</span>
+            </button>
+          </header>
+
+          <!-- Barra di ricerca sulla Collezione -->
+          <section class="surface-elevated border rounded-3xl p-5 shadow-sm space-y-4">
+            <div>
+              <label for="home-search-input" class="block text-xs font-semibold uppercase tracking-wider text-sub mb-2">
+                Cerca nella Collezione
+              </label>
+              <div class="relative">
+                <svg class="w-4 h-4 text-dim absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="M21 21l-4.35-4.35" />
+                </svg>
+                <input
+                  type="search"
+                  id="home-search-input"
+                  value="${escapeAttr(appState.homeSearchQuery)}"
+                  oninput="onHomeSearchInput(this.value)"
+                  placeholder="Titolo, autore, personaggio, marca, serie, EAN..."
+                  class="w-full pl-10 pr-9 py-3 rounded-2xl border surface-input text-sm"
+                />
+                ${appState.homeSearchQuery ? `
+                  <button
+                    type="button"
+                    onclick="onHomeSearchInput('')"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-sub hover:text-main px-1.5 py-0.5"
+                    aria-label="Cancella ricerca"
+                  >✕</button>
+                ` : ''}
+              </div>
+            </div>
+
+            ${q ? `
+              <div class="space-y-2 pt-1">
+                <div class="text-xs text-sub">
+                  ${searchResults.length === 0
+                    ? 'Nessun oggetto trovato in Collezione per questa ricerca.'
+                    : `Risultati in Collezione (${searchResults.length}) — tocca per aprire nella Collezione:`}
+                </div>
+                ${searchResults.map(item => `
+                  <button
+                    type="button"
+                    onclick="goToCollectionFromSearch('${escapeAttr(item.id)}', '${escapeAttr(item.category)}')"
+                    class="w-full text-left p-3 rounded-2xl surface-card border flex items-center gap-3 transition active:scale-99"
+                  >
+                    ${getCategoryLogoSvg(item.category, 'w-5 h-5')}
+                    <div class="flex-1 min-w-0">
+                      <div class="text-sm font-semibold text-main truncate">${escapeHtml(getItemListHeadline(item))}</div>
+                      <div class="text-[11px] text-sub truncate">${escapeHtml(item.category)} · x${item.quantity || 1}</div>
+                    </div>
+                    <span class="text-xs font-semibold accent-text shrink-0">Apri →</span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="grid grid-cols-2 gap-3 pt-1">
+                <button
+                  type="button"
+                  onclick="navigateTo('collection')"
+                  class="p-3.5 rounded-2xl surface-card border text-left transition"
+                >
+                  <div class="text-xl font-extrabold accent-text">${totalCollectionQty}</div>
+                  <div class="text-xs text-sub mt-0.5">Pezzi in Collezione</div>
+                </button>
+                <button
+                  type="button"
+                  onclick="navigateTo('wishlist')"
+                  class="p-3.5 rounded-2xl surface-card border text-left transition"
+                >
+                  <div class="text-xl font-extrabold text-purple-500">${totalWishlistCount}</div>
+                  <div class="text-xs text-sub mt-0.5">In Wishlist</div>
+                </button>
+              </div>
+            `}
+          </section>
+
+          <!-- Categorie attive -->
+          <section class="space-y-2.5">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-sub px-1">
+              Categorie attive
+            </h2>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${appState.blockOrder.map((cat) => {
+                const countInCol = appState.collection.filter(i => i.category === cat).reduce((s, i) => s + (i.quantity || 1), 0);
+                return `
+                  <button
+                    type="button"
+                    onclick="navigateTo('collection', { expandOnlyCategory: '${escapeAttr(cat)}' })"
+                    class="p-3.5 rounded-2xl surface-card border flex items-center justify-between gap-2 text-left transition"
+                  >
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      ${getCategoryLogoSvg(cat, 'w-5 h-5')}
+                      <span class="text-xs font-semibold text-main truncate">${escapeHtml(cat)}</span>
+                    </div>
+                    <span class="text-xs font-bold text-sub shrink-0">${countInCol}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function onHomeSearchInput(val) {
+      appState.homeSearchQuery = val;
+      renderCurrentRoute();
+      const inp = document.getElementById('home-search-input');
+      if (inp) {
+        inp.focus();
+        const len = inp.value.length;
+        inp.setSelectionRange(len, len);
+      }
+    }
+
+    function goToCollectionFromSearch(itemId, category) {
+      appState.homeSearchQuery = '';
+      appState.filterQuery.collection = '';
+      appState.collapsedBlocks.collection = createAllCollapsedMap();
+      appState.collapsedBlocks.collection[category] = false;
+      appState.highlightedItemId = itemId;
+      appState.currentRoute = 'collection';
+      updateBottomNavActive();
+      renderCurrentRoute();
+    }
+
+    /**
+     * -------------------------------------------------------------------------
+     * VISTA 2 & 3: COLLEZIONE E WISHLIST
+     * -------------------------------------------------------------------------
+     */
+    function renderListView(listKey) {
+      const isCollection = listKey === 'collection';
+      const title = isCollection ? 'Collezione' : 'Wishlist';
+      const sourceItems = isCollection ? appState.collection : appState.wishlist;
+      const query = appState.filterQuery[listKey].trim().toLowerCase();
+      const sortMode = appState.sortBy[listKey];
+      const viewMode = appState.viewMode[listKey];
+
+      const filtered = query
+        ? sourceItems.filter(item => matchesAnyField(item, query))
+        : [...sourceItems];
+
+      const sorted = sortItems(filtered, sortMode);
+
+      return `
+        <div class="space-y-4">
+          <header class="flex items-center justify-between gap-2">
+            <div>
+              <h1 class="text-2xl font-extrabold tracking-tight text-main">${title}</h1>
+              <p class="text-xs text-sub mt-0.5">
+                ${isCollection
+                  ? `${sourceItems.reduce((s, i) => s + (i.quantity || 1), 0)} pezzi totali · ${sourceItems.length} schede`
+                  : `${sourceItems.length} desideri salvati`}
+              </p>
+            </div>
+            <button
+              type="button"
+              onclick="openScannerModal()"
+              class="px-3.5 py-2 rounded-2xl accent-bg text-xs font-bold active:scale-95 transition"
+            >
+              + Aggiungi
+            </button>
+          </header>
+
+          <!-- Barra di ricerca, ordinamento e selettore Lista / Griglia -->
+          <div class="surface-elevated border rounded-2xl p-3 space-y-2.5">
+            <div class="relative">
+              <svg class="w-4 h-4 text-dim absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <path d="M21 21l-4.35-4.35" />
+              </svg>
+              <input
+                type="search"
+                id="list-filter-input"
+                value="${escapeAttr(appState.filterQuery[listKey])}"
+                oninput="onListFilterChange('${listKey}', this.value)"
+                placeholder="Filtra in ${title.toLowerCase()} (qualsiasi campo)..."
+                class="w-full pl-9 pr-8 py-2 rounded-xl border surface-input text-sm"
+              />
+              ${appState.filterQuery[listKey] ? `
+                <button
+                  type="button"
+                  onclick="onListFilterChange('${listKey}', '')"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-sub hover:text-main"
+                >✕</button>
+              ` : ''}
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs text-sub">Ordinamento:</span>
+              <div class="flex items-center gap-2">
+                <select
+                  onchange="onListSortChange('${listKey}', this.value)"
+                  class="px-3 py-1.5 rounded-xl border surface-input text-xs font-medium"
+                >
+                  <option value="recent_desc" ${sortMode === 'recent_desc' ? 'selected' : ''}>Più recenti</option>
+                  <option value="recent_asc" ${sortMode === 'recent_asc' ? 'selected' : ''}>Meno recenti</option>
+                  <option value="alpha_asc" ${sortMode === 'alpha_asc' ? 'selected' : ''}>Alfabetico (A–Z)</option>
+                  <option value="alpha_desc" ${sortMode === 'alpha_desc' ? 'selected' : ''}>Alfabetico (Z–A)</option>
+                </select>
+
+                <!-- Selettore Lista / Griglia -->
+                <div class="inline-flex rounded-xl border border-theme surface-input p-0.5" role="group" aria-label="Modalità visualizzazione">
+                  <button
+                    type="button"
+                    onclick="onListViewModeChange('${listKey}', 'list')"
+                    class="p-1.5 rounded-lg transition ${viewMode === 'list' ? 'accent-soft-bg' : 'text-sub'}"
+                    title="Vista Lista"
+                    aria-label="Vista Lista"
+                  >
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                      <line x1="8" y1="6" x2="21" y2="6" />
+                      <line x1="8" y1="12" x2="21" y2="12" />
+                      <line x1="8" y1="18" x2="21" y2="18" />
+                      <circle cx="4" cy="6" r="1" fill="currentColor" />
+                      <circle cx="4" cy="12" r="1" fill="currentColor" />
+                      <circle cx="4" cy="18" r="1" fill="currentColor" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="onListViewModeChange('${listKey}', 'grid')"
+                    class="p-1.5 rounded-lg transition ${viewMode === 'grid' ? 'accent-soft-bg' : 'text-sub'}"
+                    title="Vista Griglia"
+                    aria-label="Vista Griglia"
+                  >
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Blocchi separati per categoria -->
+          <div class="space-y-3.5">
+            ${appState.blockOrder.map((category) => {
+              const catItems = sorted.filter(item => item.category === category);
+              const isCollapsed = query
+                ? catItems.length === 0
+                : !!appState.collapsedBlocks[listKey]?.[category];
+
+              const countLabel = isCollection
+                ? catItems.reduce((sum, it) => sum + (it.quantity || 1), 0)
+                : catItems.length;
+
+              return `
+                <section class="surface-elevated border rounded-3xl overflow-hidden">
+                  <button
+                    type="button"
+                    onclick="toggleCategoryBlock('${listKey}', '${escapeAttr(category)}')"
+                    class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left transition"
+                    aria-expanded="${!isCollapsed}"
+                  >
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      ${getCategoryLogoSvg(category, 'w-5 h-5')}
+                      <h2 class="text-sm font-bold text-main truncate">${escapeHtml(category)}</h2>
+                      <span class="text-xs font-semibold px-2 py-0.5 rounded-full badge-pill">
+                        ${countLabel}
+                      </span>
+                    </div>
+                    <svg class="w-4 h-4 text-sub transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M6 9l6 6 6-6" />
+                    </svg>
+                  </button>
+
+                  ${isCollapsed ? '' : `
+                    <div class="px-3.5 pb-3.5">
+                      ${catItems.length === 0 ? `
+                        <div class="py-6 text-center text-xs text-dim border border-dashed border-theme rounded-2xl">
+                          Nessun oggetto in ${escapeHtml(category)}
+                        </div>
+                      ` : (
+                        viewMode === 'grid'
+                          ? `<div class="grid grid-cols-2 gap-2.5">${catItems.map(item => renderItemGridCard(item, listKey)).join('')}</div>`
+                          : `<div class="space-y-2.5">${catItems.map(item => renderItemListCard(item, listKey)).join('')}</div>`
+                      )}
+                    </div>
+                  `}
+                </section>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function sortItems(items, mode) {
+      const arr = [...items];
+      if (mode === 'recent_desc') {
+        arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      } else if (mode === 'recent_asc') {
+        arr.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      } else if (mode === 'alpha_asc') {
+        arr.sort((a, b) => getItemListHeadline(a).localeCompare(getItemListHeadline(b), 'it', { sensitivity: 'base' }));
+      } else if (mode === 'alpha_desc') {
+        arr.sort((a, b) => getItemListHeadline(b).localeCompare(getItemListHeadline(a), 'it', { sensitivity: 'base' }));
+      }
+      return arr;
+    }
+
+    function renderItemListCard(item, listKey) {
+      const isCollection = listKey === 'collection';
+      const qty = item.quantity || 1;
+      const showQtyBadge = isCollection && qty > 1;
+      const headline = getItemListHeadline(item);
+      const subDetails = getItemListSubDetails(item);
+      const isHighlighted = appState.highlightedItemId === item.id;
+
+      return `
+        <article
+          id="card-${escapeAttr(item.id)}"
+          onclick="openDetailModal('${escapeAttr(item.id)}', '${listKey}')"
+          class="surface-card border rounded-2xl p-3 flex items-stretch gap-3 cursor-pointer transition active:scale-[0.99] ${isHighlighted ? 'item-highlight' : ''}"
+        >
+          <div class="relative w-20 h-24 rounded-xl overflow-hidden bg-black/40 border border-theme shrink-0 flex items-center justify-center">
+            ${item.imageData
+              ? `<img src="${item.imageData}" alt="${escapeAttr(headline)}" class="w-full h-full object-cover" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
+                 <div class="hidden text-[10px] text-dim text-center px-1">Img non disp.</div>`
+              : `<div class="text-[10px] text-dim text-center px-1">Nessuna img</div>`
+            }
+            <div class="absolute top-1.5 left-1.5 p-1 rounded-lg bg-black/75 backdrop-blur-xs border border-white/10">
+              ${getCategoryLogoSvg(item.category, 'w-4 h-4')}
+            </div>
+          </div>
+
+          <div class="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-sm font-bold text-main leading-snug line-clamp-2">
+                ${escapeHtml(headline)}
+              </h3>
+              ${showQtyBadge ? `
+                <span class="px-2 py-0.5 rounded-lg text-xs font-extrabold accent-soft-bg border border-sky-400/30 shrink-0">
+                  x${qty}
+                </span>
+              ` : ''}
+            </div>
+
+            <div class="space-y-0.5 mt-1.5">
+              ${subDetails.map(sd => `
+                <div class="text-xs text-sub truncate">
+                  <span class="text-dim">${escapeHtml(sd.label)}:</span>
+                  <span class="font-medium text-main">${escapeHtml(sd.value)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderItemGridCard(item, listKey) {
+      const isCollection = listKey === 'collection';
+      const qty = item.quantity || 1;
+      const showQtyBadge = isCollection && qty > 1;
+      const gridTitle = getItemGridHeadline(item);
+      const isHighlighted = appState.highlightedItemId === item.id;
+
+      return `
+        <article
+          id="card-${escapeAttr(item.id)}"
+          onclick="openDetailModal('${escapeAttr(item.id)}', '${listKey}')"
+          class="surface-card border rounded-2xl overflow-hidden flex flex-col cursor-pointer transition active:scale-[0.98] ${isHighlighted ? 'item-highlight' : ''}"
+        >
+          <div class="relative w-full aspect-[3/4] bg-black/40 border-b border-theme flex items-center justify-center overflow-hidden">
+            ${item.imageData
+              ? `<img src="${item.imageData}" alt="${escapeAttr(gridTitle)}" class="w-full h-full object-cover" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
+                 <div class="hidden text-[11px] text-dim text-center px-2">Img non disp.</div>`
+              : `<div class="text-[11px] text-dim text-center px-2">Nessuna immagine</div>`
+            }
+            <div class="absolute top-2 left-2 p-1.5 rounded-xl bg-black/75 backdrop-blur-xs border border-white/10">
+              ${getCategoryLogoSvg(item.category, 'w-4 h-4')}
+            </div>
+            ${showQtyBadge ? `
+              <span class="absolute top-2 right-2 px-2 py-0.5 rounded-lg text-xs font-extrabold bg-black/80 text-sky-300 border border-sky-400/35">
+                x${qty}
+              </span>
+            ` : ''}
+          </div>
+          <div class="p-2.5">
+            <h3 class="text-xs font-bold text-main leading-snug line-clamp-2">
+              ${escapeHtml(gridTitle)}
+            </h3>
+          </div>
+        </article>
+      `;
+    }
+
+    function onListFilterChange(listKey, val) {
+      appState.filterQuery[listKey] = val;
+      if (!val.trim()) {
+        appState.collapsedBlocks[listKey] = createAllCollapsedMap();
+      }
+      renderCurrentRoute();
+      const inp = document.getElementById('list-filter-input');
+      if (inp) {
+        inp.focus();
+        const len = inp.value.length;
+        inp.setSelectionRange(len, len);
+      }
+    }
+
+    function onListSortChange(listKey, val) {
+      appState.sortBy[listKey] = val;
+      saveState();
+      renderCurrentRoute();
+    }
+
+    function onListViewModeChange(listKey, mode) {
+      if (!['list', 'grid'].includes(mode)) return;
+      appState.viewMode[listKey] = mode;
+      saveState();
+      renderCurrentRoute();
+    }
+
+    function toggleCategoryBlock(listKey, category) {
+      if (!appState.collapsedBlocks[listKey]) {
+        appState.collapsedBlocks[listKey] = createAllCollapsedMap();
+      }
+      appState.collapsedBlocks[listKey][category] = !appState.collapsedBlocks[listKey][category];
+      renderCurrentRoute();
+    }
+
+    /**
+     * =========================================================================
+     * SCHEDA DETTAGLI COMPLETI, MODIFICA COMPLETA, NOTE E ELIMINAZIONE
+     * =========================================================================
+     */
+    let activeDetailContext = {
+      itemId: null,
+      listKey: 'collection',
+      isEditing: false,
+      editDraft: null
+    };
+
+    function openDetailModal(itemId, listKey) {
+      const list = listKey === 'collection' ? appState.collection : appState.wishlist;
+      const found = list.find(i => i.id === itemId);
+      if (!found) return;
+
+      activeDetailContext = {
+        itemId,
+        listKey,
+        isEditing: false,
+        editDraft: null
+      };
+
+      renderDetailModal();
+      const modal = document.getElementById('detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDetailModal() {
+      activeDetailContext = { itemId: null, listKey: 'collection', isEditing: false, editDraft: null };
+      const modal = document.getElementById('detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function startEditInDetail() {
+      const list = activeDetailContext.listKey === 'collection' ? appState.collection : appState.wishlist;
+      const found = list.find(i => i.id === activeDetailContext.itemId);
+      if (!found) return;
+
+      activeDetailContext.isEditing = true;
+      activeDetailContext.editDraft = {
+        category: found.category,
+        data: { ...(found.data || {}) },
+        imageData: found.imageData || '',
+        notes: found.notes || '',
+        quantity: found.quantity || 1
+      };
+      renderDetailModal();
+    }
+
+    function cancelEditInDetail() {
+      activeDetailContext.isEditing = false;
+      activeDetailContext.editDraft = null;
+      renderDetailModal();
+    }
+
+    function handleDetailImageUpload(event) {
+      if (!activeDetailContext.editDraft) return;
+      handleImageFileUpload(event, (compressedDataUrl) => {
+        activeDetailContext.editDraft.imageData = compressedDataUrl;
+        renderDetailModal();
+      });
+    }
+
+    function saveEditInDetail() {
+      const draft = activeDetailContext.editDraft;
+      if (!draft) return;
+
+      const list = activeDetailContext.listKey === 'collection' ? appState.collection : appState.wishlist;
+      const idx = list.findIndex(i => i.id === activeDetailContext.itemId);
+      if (idx === -1) return;
+
+      const schema = CATEGORY_SCHEMAS[draft.category];
+      const updatedData = {};
+      if (schema) {
+        schema.fields.forEach((f) => {
+          const el = document.getElementById(`detail-field-${f.key}`);
+          updatedData[f.key] = el ? el.value.trim() : (draft.data[f.key] || '');
+        });
+      }
+
+      const notesEl = document.getElementById('detail-notes-input');
+      const updatedNotes = notesEl ? notesEl.value.trim() : draft.notes;
+
+      list[idx].category = draft.category;
+      list[idx].data = updatedData;
+      list[idx].imageData = draft.imageData;
+      list[idx].notes = updatedNotes;
+      list[idx].updatedAt = Date.now();
+
+      if (activeDetailContext.listKey === 'collection') {
+        const qtyEl = document.getElementById('detail-qty-input');
+        const parsedQty = qtyEl ? parseInt(qtyEl.value, 10) : (list[idx].quantity || 1);
+        list[idx].quantity = (!isNaN(parsedQty) && parsedQty >= 1) ? parsedQty : 1;
+      }
+
+      saveState();
+      activeDetailContext.isEditing = false;
+      activeDetailContext.editDraft = null;
+      renderDetailModal();
+      renderCurrentRoute();
+      showToast('Modifiche salvate');
+    }
+
+    async function moveWishlistItemToCollection(itemId) {
+      const wishItem = appState.wishlist.find(w => w.id === itemId);
+      if (!wishItem) return;
+
+      const candidate = {
+        category: wishItem.category,
+        data: { ...(wishItem.data || {}) },
+        imageData: wishItem.imageData || '',
+        notes: wishItem.notes || ''
+      };
+
+      await processSaveCandidate(candidate, 'collection', {
+        fromWishlistId: wishItem.id,
+        onSuccess: () => {
+          closeDetailModal();
+          renderCurrentRoute();
+        }
+      });
+    }
+
+    async function deleteItemFromDetail() {
+      const listKey = activeDetailContext.listKey;
+      const itemId = activeDetailContext.itemId;
+      const list = listKey === 'collection' ? appState.collection : appState.wishlist;
+      const found = list.find(i => i.id === itemId);
+      if (!found) return;
+
+      const confirmed = await showConfirmDialog(
+        'Elimina oggetto',
+        `Vuoi eliminare definitivamente "${getItemListHeadline(found)}"?`,
+        'Elimina',
+        'Annulla',
+        true
+      );
+      if (!confirmed) return;
+
+      if (listKey === 'collection') {
+        appState.collection = appState.collection.filter(i => i.id !== itemId);
+      } else {
+        appState.wishlist = appState.wishlist.filter(i => i.id !== itemId);
+      }
+
+      saveState();
+      closeDetailModal();
+      renderCurrentRoute();
+      showToast('Oggetto eliminato');
+    }
+
+    function renderDetailModal() {
+      const contentEl = document.getElementById('detail-modal-content');
+      const list = activeDetailContext.listKey === 'collection' ? appState.collection : appState.wishlist;
+      const item = list.find(i => i.id === activeDetailContext.itemId);
+      if (!item) {
+        contentEl.innerHTML = '';
+        return;
+      }
+
+      const isCollection = activeDetailContext.listKey === 'collection';
+
+      if (!activeDetailContext.isEditing) {
+        const schema = CATEGORY_SCHEMAS[item.category];
+        const fieldsHtml = (schema ? schema.fields : []).map((f) => {
+          const val = item.data?.[f.key];
+          return `
+            <div class="flex items-baseline justify-between gap-3 py-2 border-b border-theme last:border-b-0">
+              <span class="text-xs text-sub shrink-0">${escapeHtml(f.label)}</span>
+              <span class="text-xs font-semibold text-main text-right break-words">${escapeHtml(val || '—')}</span>
+            </div>
+          `;
+        }).join('');
+
+        contentEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2 min-w-0">
+              ${getCategoryLogoSvg(item.category, 'w-5 h-5')}
+              <span class="text-xs font-bold uppercase tracking-wider text-sub truncate">${escapeHtml(item.category)}</span>
+            </div>
+            <button type="button" onclick="closeDetailModal()" class="p-2 rounded-xl surface-card border text-sub hover:text-main" aria-label="Chiudi">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="flex gap-4 mb-4">
+            <div class="w-28 h-36 rounded-2xl overflow-hidden bg-black/40 border border-theme shrink-0 flex items-center justify-center">
+              ${item.imageData
+                ? `<img src="${item.imageData}" alt="${escapeAttr(getItemListHeadline(item))}" class="w-full h-full object-cover" />`
+                : `<span class="text-[11px] text-dim text-center px-2">Nessuna immagine</span>`
+              }
+            </div>
+            <div class="flex-1 min-w-0">
+              <h2 class="text-lg font-extrabold text-main leading-snug">${escapeHtml(getItemListHeadline(item))}</h2>
+              ${isCollection ? `
+                <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl accent-soft-bg border border-sky-400/25 text-xs font-bold">
+                  <span>Quantità: x${item.quantity || 1}</span>
+                </div>
+              ` : `
+                <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-purple-500/15 border border-purple-400/25 text-purple-400 text-xs font-semibold">
+                  <span>In Wishlist</span>
+                </div>
+              `}
+            </div>
+          </div>
+
+          <div class="surface-card border rounded-2xl px-4 py-1 mb-4">
+            ${fieldsHtml}
+          </div>
+
+          <div class="surface-card border rounded-2xl p-3.5 mb-5">
+            <div class="text-xs font-semibold uppercase tracking-wider text-sub mb-1.5">Note</div>
+            <p class="text-xs text-main whitespace-pre-line leading-relaxed">
+              ${item.notes ? escapeHtml(item.notes) : '<span class="text-dim">Nessuna nota aggiunta.</span>'}
+            </p>
+          </div>
+
+          <div class="space-y-2.5">
+            ${!isCollection ? `
+              <button
+                type="button"
+                onclick="moveWishlistItemToCollection('${escapeAttr(item.id)}')"
+                class="w-full py-3 px-4 rounded-2xl accent-bg text-sm font-bold transition active:scale-98"
+              >
+                Conferma e sposta in Collezione
+              </button>
+            ` : ''}
+            <div class="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onclick="startEditInDetail()"
+                class="py-3 px-4 rounded-2xl surface-card border text-sm font-semibold text-main transition"
+              >
+                Modifica
+              </button>
+              <button
+                type="button"
+                onclick="deleteItemFromDetail()"
+                class="py-3 px-4 rounded-2xl border border-rose-500/35 bg-rose-500/15 text-rose-400 text-sm font-semibold hover:bg-rose-500/25 transition"
+              >
+                Elimina
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const draft = activeDetailContext.editDraft;
+      const schema = CATEGORY_SCHEMAS[draft.category];
+
+      contentEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <h2 class="text-lg font-bold text-main">Modifica scheda</h2>
+          <button type="button" onclick="cancelEditInDetail()" class="px-3 py-1.5 rounded-xl surface-card border text-xs font-semibold text-sub">
+            Annulla
+          </button>
+        </div>
+
+        <div class="space-y-3.5">
+          <div class="surface-card border rounded-2xl p-3 flex items-center gap-3">
+            <div class="w-20 h-24 rounded-xl overflow-hidden bg-black/40 border border-theme shrink-0 flex items-center justify-center">
+              ${draft.imageData
+                ? `<img src="${draft.imageData}" alt="" class="w-full h-full object-cover" />`
+                : `<span class="text-[10px] text-dim text-center px-1">Nessuna img</span>`
+              }
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <label class="px-3 py-1.5 rounded-xl text-xs font-medium surface-input border cursor-pointer">
+                <span>Galleria</span>
+                <input type="file" accept="image/*" class="hidden" onchange="handleDetailImageUpload(event)" />
+              </label>
+              <label class="px-3 py-1.5 rounded-xl text-xs font-medium surface-input border cursor-pointer">
+                <span>Fotocamera</span>
+                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleDetailImageUpload(event)" />
+              </label>
+              ${draft.imageData ? `
+                <button type="button" onclick="activeDetailContext.editDraft.imageData=''; renderDetailModal();" class="px-2.5 py-1.5 rounded-xl text-xs text-rose-500">
+                  Rimuovi
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          ${isCollection ? `
+            <div>
+              <label for="detail-qty-input" class="block text-xs font-semibold uppercase tracking-wider text-sub mb-1">
+                Quantità in Collezione
+              </label>
+              <input
+                type="number"
+                min="1"
+                id="detail-qty-input"
+                value="${draft.quantity || 1}"
+                class="w-full px-3.5 py-2.5 rounded-xl border surface-input text-sm font-semibold"
+              />
+            </div>
+          ` : ''}
+
+          ${(schema ? schema.fields : []).map((f) => {
+            const val = draft.data?.[f.key] || '';
+            if (f.type === 'language') {
+              const hasCustom = val && !DEFAULT_LANGUAGES.includes(val);
+              return `
+                <div>
+                  <label for="detail-field-${f.key}" class="block text-xs font-semibold uppercase tracking-wider text-sub mb-1">
+                    ${escapeHtml(f.label)}
+                  </label>
+                  <select id="detail-field-${f.key}" class="w-full px-3.5 py-2.5 rounded-xl border surface-input text-sm">
+                    <option value="" ${!val ? 'selected' : ''}>Seleziona lingua...</option>
+                    <option value="ITA" ${val === 'ITA' ? 'selected' : ''}>ITA</option>
+                    <option value="ENG" ${val === 'ENG' ? 'selected' : ''}>ENG</option>
+                    ${hasCustom ? `<option value="${escapeAttr(val)}" selected>${escapeHtml(val)}</option>` : ''}
+                  </select>
+                </div>
+              `;
+            }
+            return `
+              <div>
+                <label for="detail-field-${f.key}" class="block text-xs font-semibold uppercase tracking-wider text-sub mb-1">
+                  ${escapeHtml(f.label)}
+                </label>
+                <input
+                  type="text"
+                  id="detail-field-${f.key}"
+                  value="${escapeAttr(val)}"
+                  class="w-full px-3.5 py-2.5 rounded-xl border surface-input text-sm"
+                />
+              </div>
+            `;
+          }).join('')}
+
+          <div>
+            <label for="detail-notes-input" class="block text-xs font-semibold uppercase tracking-wider text-sub mb-1">
+              Note
+            </label>
+            <textarea
+              id="detail-notes-input"
+              rows="3"
+              class="w-full px-3.5 py-2.5 rounded-xl border surface-input text-sm"
+            >${escapeHtml(draft.notes || '')}</textarea>
+          </div>
+
+          <button
+            type="button"
+            onclick="saveEditInDetail()"
+            class="w-full py-3.5 px-4 rounded-2xl accent-bg text-sm font-bold transition"
+          >
+            Salva modifiche
+          </button>
+        </div>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * VISTA 4: IMPOSTAZIONI (Tema Scuro/Notte/Chiaro, Ordine blocchi, Backup JSON)
+     * =========================================================================
+     */
+    function renderSettingsView() {
+      return `
+        <div class="space-y-5">
+          <header class="flex items-center justify-between gap-2">
+            <div>
+              <h1 class="text-2xl font-extrabold tracking-tight text-main">Impostazioni</h1>
+              <p class="text-xs text-sub mt-0.5">Tema, ordine blocchi e backup JSON</p>
+            </div>
+            <button
+              type="button"
+              onclick="navigateTo('home')"
+              class="px-3.5 py-2 rounded-2xl surface-card border text-xs font-semibold text-main"
+            >
+              ← Home
+            </button>
+          </header>
+
+          <!-- 1. Tema: Scuro (default), Notte, Chiaro -->
+          <section class="surface-elevated border rounded-3xl p-4 space-y-3">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-sub">
+              Tema
+            </h2>
+            <div class="space-y-2">
+              ${APP_THEMES.map((t) => {
+                const active = appState.theme === t.id;
+                return `
+                  <button
+                    type="button"
+                    onclick="changeTheme('${t.id}')"
+                    class="w-full p-3 rounded-2xl border text-left flex items-center justify-between gap-3 transition ${active ? 'border-sky-400/60 accent-soft-bg' : 'surface-card'}"
+                  >
+                    <div>
+                      <div class="text-sm font-bold text-main">${escapeHtml(t.name)}</div>
+                      <div class="text-xs text-sub">${escapeHtml(t.desc)}</div>
+                    </div>
+                    <span class="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${active ? 'border-sky-400 bg-sky-400' : 'border-slate-500'}">
+                      ${active ? '<span class="w-2 h-2 rounded-full bg-slate-950"></span>' : ''}
+                    </span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <!-- 2. Ordine blocchi categorie -->
+          <section class="surface-elevated border rounded-3xl p-4 space-y-3">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-sub">
+              Ordine blocchi categorie
+            </h2>
+            <div class="space-y-2">
+              ${appState.blockOrder.map((cat, idx) => `
+                <div class="p-3 rounded-2xl surface-card border flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    ${getCategoryLogoSvg(cat, 'w-5 h-5')}
+                    <span class="text-sm font-semibold text-main truncate">${escapeHtml(cat)}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onclick="moveCategoryBlock(${idx}, -1)"
+                      ${idx === 0 ? 'disabled' : ''}
+                      class="p-2 rounded-xl border surface-input text-xs font-bold disabled:opacity-30"
+                      aria-label="Sposta su ${escapeAttr(cat)}"
+                    >↑</button>
+                    <button
+                      type="button"
+                      onclick="moveCategoryBlock(${idx}, 1)"
+                      ${idx === appState.blockOrder.length - 1 ? 'disabled' : ''}
+                      class="p-2 rounded-xl border surface-input text-xs font-bold disabled:opacity-30"
+                      aria-label="Sposta giù ${escapeAttr(cat)}"
+                    >↓</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- 3. Backup e trasferimento (JSON) -->
+          <section class="surface-elevated border rounded-3xl p-4 space-y-3">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-sub">
+              Backup e trasferimento (JSON)
+            </h2>
+            <p class="text-xs text-sub leading-relaxed">
+              I dati si salvano automaticamente in locale. Usa Esporta per salvare un file JSON (es. su File, iCloud o Drive) e Importa per ripristinare o trasferire su un altro dispositivo.
+            </p>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                onclick="exportCollectionJson()"
+                class="py-3 px-4 rounded-2xl accent-bg text-xs font-bold transition active:scale-98"
+              >
+                Esporta JSON
+              </button>
+              <label class="py-3 px-4 rounded-2xl surface-card border text-xs font-bold text-main text-center cursor-pointer transition">
+                <span>Importa JSON</span>
+                <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="importCollectionJson(event)" />
+              </label>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function changeTheme(themeId) {
+      if (!APP_THEMES.some(t => t.id === themeId)) return;
+      appState.theme = themeId;
+      applyTheme();
+      saveState();
+      renderCurrentRoute();
+      showToast('Tema aggiornato');
+    }
+
+    function moveCategoryBlock(index, delta) {
+      const targetIdx = index + delta;
+      if (targetIdx < 0 || targetIdx >= appState.blockOrder.length) return;
+      const copy = [...appState.blockOrder];
+      const temp = copy[index];
+      copy[index] = copy[targetIdx];
+      copy[targetIdx] = temp;
+      appState.blockOrder = copy;
+      saveState();
+      renderCurrentRoute();
+    }
+
+    function exportCollectionJson() {
+      try {
+        const exportObj = {
+          app: 'LootDex',
+          exportedAt: new Date().toISOString(),
+          blockOrder: appState.blockOrder,
+          collection: appState.collection,
+          wishlist: appState.wishlist
+        };
+        const jsonStr = JSON.stringify(exportObj, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateTag = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `lootdex-backup-${dateTag}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Backup JSON esportato');
+      } catch (err) {
+        console.error('Errore esportazione JSON:', err);
+        showDialog('Errore esportazione', 'Non è stato possibile generare il file JSON.');
+      }
+    }
+
+    function importCollectionJson(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || (!Array.isArray(parsed.collection) && !Array.isArray(parsed.wishlist))) {
+            showDialog('File non valido', 'Il file JSON selezionato non contiene una collezione valida.');
+            return;
+          }
+
+          const confirmed = await showConfirmDialog(
+            'Importa backup JSON',
+            `Vuoi importare ${Array.isArray(parsed.collection) ? parsed.collection.length : 0} oggetti in Collezione e ${Array.isArray(parsed.wishlist) ? parsed.wishlist.length : 0} in Wishlist? I dati attuali verranno sostituiti dal backup.`,
+            'Importa',
+            'Annulla'
+          );
+          if (!confirmed) return;
+
+          if (Array.isArray(parsed.blockOrder)) {
+            const valid = parsed.blockOrder.filter(c => DEFAULT_CATEGORIES.includes(c));
+            DEFAULT_CATEGORIES.forEach(c => {
+              if (!valid.includes(c)) valid.push(c);
+            });
+            appState.blockOrder = valid;
+          }
+          appState.collection = Array.isArray(parsed.collection) ? parsed.collection : [];
+          appState.wishlist = Array.isArray(parsed.wishlist) ? parsed.wishlist : [];
+
+          saveState();
+          renderCurrentRoute();
+          showToast('Backup importato con successo');
+        } catch (err) {
+          console.error('Errore importazione JSON:', err);
+          showDialog('Errore lettura JSON', 'Impossibile leggere o interpretare il file JSON.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /**
+     * =========================================================================
+     * DIALOGHI MODALI PERSONALIZZATI & TOAST
+     * =========================================================================
+     */
+    function showDialog(title, message) {
+      const modal = document.getElementById('dialog-modal');
+      document.getElementById('dialog-title').textContent = title;
+      document.getElementById('dialog-message').textContent = message;
+      const actionsEl = document.getElementById('dialog-actions');
+      actionsEl.innerHTML = `
+        <button
+          type="button"
+          id="dialog-ok-btn"
+          class="px-4 py-2.5 rounded-2xl accent-bg text-xs font-bold"
+        >OK</button>
+      `;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      document.getElementById('dialog-ok-btn').onclick = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+    }
+
+    function showConfirmDialog(title, message, confirmText = 'Conferma', cancelText = 'Annulla', isDanger = false) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('dialog-modal');
+        document.getElementById('dialog-title').textContent = title;
+        document.getElementById('dialog-message').textContent = message;
+        const actionsEl = document.getElementById('dialog-actions');
+        actionsEl.innerHTML = `
+          <button
+            type="button"
+            id="dialog-cancel-btn"
+            class="px-4 py-2.5 rounded-2xl surface-card border text-xs font-semibold text-sub"
+          >${escapeHtml(cancelText)}</button>
+          <button
+            type="button"
+            id="dialog-confirm-btn"
+            class="px-4 py-2.5 rounded-2xl text-xs font-bold ${isDanger ? 'bg-rose-500 text-white' : 'accent-bg'}"
+          >${escapeHtml(confirmText)}</button>
+        `;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const closeAndResolve = (val) => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          resolve(val);
+        };
+
+        document.getElementById('dialog-cancel-btn').onclick = () => closeAndResolve(false);
+        document.getElementById('dialog-confirm-btn').onclick = () => closeAndResolve(true);
+      });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toastEl = document.getElementById('toast');
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.classList.remove('opacity-0');
+      toastEl.classList.add('opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove('opacity-100');
+        toastEl.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    /**
+     * =========================================================================
+     * UTILITY DI ESCAPE HTML
+     * =========================================================================
+     */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str);
+    }
+
+    /**
+     * =========================================================================
+     * INIZIALIZZAZIONE ALL'AVVIO
+     * =========================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      updateBottomNavActive();
+      renderCurrentRoute();
+    });
+  </script>
+</body>
+</html>
