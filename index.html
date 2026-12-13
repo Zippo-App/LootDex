@@ -326,31 +326,45 @@
               inputmode="numeric"
               id="ean-input"
               placeholder="Es. 9791256212514"
+              onkeydown="if (event.key === 'Enter') { event.preventDefault(); handleEanLookupFromInput(); }"
               class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border surface-input text-sm font-medium"
             />
             <button
               type="button"
-              id="btn-ean-lookup"
               onclick="handleEanLookupFromInput()"
-              class="px-4 py-2.5 rounded-xl text-sm font-semibold accent-bg shrink-0 active:scale-95 transition"
+              class="px-4 py-2.5 rounded-xl accent-bg text-xs font-bold shrink-0 active:scale-95 transition"
             >
               Cerca
             </button>
           </div>
-          <div id="api-lookup-status" class="text-xs text-sub mt-2 min-h-[1rem]"></div>
+          <p id="api-lookup-status" class="text-xs text-sub mt-2 min-h-[16px]"></p>
         </div>
 
-        <!-- Pulsante inserimento manuale senza codice a barre -->
-        <button
-          type="button"
-          onclick="openManualPreview()"
-          class="w-full py-3.5 px-4 rounded-2xl surface-card border text-sm font-semibold text-main flex items-center justify-center gap-2 transition"
-        >
-          <svg class="w-4 h-4 accent-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-          </svg>
-          <span>Inserisci manualmente senza codice a barre</span>
-        </button>
+        <!-- Pulsante inserimento manuale senza codice a barre (+ tasto rapido Joint se attivo) -->
+        <div id="scanner-manual-actions" class="flex items-stretch gap-2.5">
+          <button
+            type="button"
+            id="btn-quick-joint-add"
+            onclick="openJointAddModal()"
+            class="hidden aspect-square shrink-0 rounded-2xl surface-card border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 flex items-center justify-center transition active:scale-95"
+            title="Aggiungi Joint"
+            aria-label="Aggiungi Joint"
+          >
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2c-.9 3.1-2.2 5.7-2.4 8.5-1.7-1.6-3.7-2.9-6.2-3.5 1.1 2.4 2.7 4.2 4.8 5.4-2.2-.1-4.3.4-6.2 1.5 2.1.9 4.3 1.2 6.5.9-1.3 1.1-2.4 2.5-3 4.2 1.9-.6 3.6-1.6 5-3v4.5h3v-4.5c1.4 1.4 3.1 2.4 5 3-.6-1.7-1.7-3.1-3-4.2 2.2.3 4.4 0 6.5-.9-1.9-1.1-4-1.6-6.2-1.5 2.1-1.2 3.7-3 4.8-5.4-2.5.6-4.5 1.9-6.2 3.5C14.2 7.7 12.9 5.1 12 2z" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onclick="openManualPreview()"
+            class="flex-1 py-3.5 px-4 rounded-2xl surface-card border text-sm font-semibold text-main flex items-center justify-center gap-2 transition"
+          >
+            <svg class="w-4 h-4 accent-text shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+            </svg>
+            <span>Inserisci manualmente senza codice a barre</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -465,6 +479,62 @@
       </div>
     </div>
 
+    <!-- Modale 5: Aggiunta Joint (grammatura opzionale) -->
+    <div id="joint-add-modal" class="fixed inset-0 z-[55] hidden items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm p-0 sm:p-4">
+      <div class="surface-elevated border w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 safe-bottom shadow-2xl">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2.5">
+            <span id="joint-add-modal-icon"></span>
+            <div>
+              <h3 class="text-base font-bold text-main">Registra Joint</h3>
+              <p class="text-xs text-sub">Inserisci i grammi oppure conferma senza quantità</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeJointAddModal()" class="p-2 rounded-xl surface-card border text-sub hover:text-main" aria-label="Chiudi">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form onsubmit="event.preventDefault(); confirmAddJoint();" class="space-y-4">
+          <div>
+            <label for="joint-grams-input" class="block text-xs font-semibold uppercase tracking-wider text-sub mb-1.5">
+              Grammatura (g) — opzionale
+            </label>
+            <input
+              type="text"
+              inputmode="decimal"
+              id="joint-grams-input"
+              placeholder="Es. 0.5"
+              class="w-full px-3.5 py-3 rounded-2xl border surface-input text-base font-semibold"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button
+              type="button"
+              onclick="closeJointAddModal()"
+              class="py-3 px-4 rounded-2xl surface-card border text-xs font-semibold text-sub"
+            >
+              Annulla
+            </button>
+            <button
+              type="submit"
+              class="py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition active:scale-98 shadow-md"
+            >
+              Conferma
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modale 6: Statistiche Joint e Reset forzato -->
+    <div id="joint-stats-modal" class="fixed inset-0 z-[55] hidden items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm p-0 sm:p-4">
+      <div id="joint-stats-modal-content" class="surface-elevated border w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92dvh] overflow-y-auto p-5 safe-bottom shadow-2xl"></div>
+    </div>
+
     <!-- Toast di notifica -->
     <div id="toast" class="fixed top-12 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-all duration-300 px-4 py-2.5 rounded-2xl surface-elevated border text-xs font-semibold text-main shadow-xl max-w-[90vw] text-center"></div>
   </div>
@@ -478,11 +548,15 @@
     const STORAGE_KEY = 'lootdex_ios_app_v3';
 
     const DEFAULT_CATEGORIES = [
-      'Fumetti',
+      'Libreria',
       'Giochi da tavolo',
       'Funko Pop',
-      'Lattine'
+      'Lattine',
+      'Musica'
     ];
+
+    const JOINT_CATEGORY = 'Joint';
+    const ALL_POSSIBLE_CATEGORIES = [...DEFAULT_CATEGORIES, JOINT_CATEGORY];
 
     // Esattamente 3 temi: "Scuro" (default), "Notte", "Chiaro"
     const APP_THEMES = [
@@ -495,7 +569,7 @@
 
     // Schemi campi per ciascuna categoria
     const CATEGORY_SCHEMAS = {
-      'Fumetti': {
+      'Libreria': {
         imageLabel: 'Immagine copertina',
         hasLanguage: true,
         fields: [
@@ -545,13 +619,53 @@
           { key: 'lingua', label: 'Lingua', main: false, type: 'language' },
           { key: 'ean', label: 'EAN', main: false, type: 'text', placeholder: 'Codice EAN-13' }
         ]
+      },
+      'Musica': {
+        imageLabel: 'Immagine copertina',
+        hasLanguage: false,
+        fields: [
+          { key: 'nome_album', label: 'Nome album', main: true, type: 'text', placeholder: 'Es. The Dark Side of the Moon' },
+          { key: 'artista', label: 'Artista', main: true, type: 'text', placeholder: 'Es. Pink Floyd' },
+          { key: 'anno', label: 'Anno', main: true, type: 'text', placeholder: 'Es. 1973' },
+          { key: 'genere', label: 'Genere', main: false, type: 'text', placeholder: 'Es. Progressive Rock' },
+          { key: 'formato', label: 'Formato', main: false, type: 'text', placeholder: 'Es. Vinile / CD' },
+          { key: 'nr_brani', label: 'Nr brani', main: false, type: 'text', placeholder: 'Es. 10' },
+          { key: 'durata', label: 'Durata', main: false, type: 'text', placeholder: 'Es. 42:50' },
+          { key: 'ean', label: 'EAN', main: false, type: 'text', placeholder: 'Codice EAN-13 / UPC' }
+        ]
       }
     };
 
     function createAllCollapsedMap() {
       const map = {};
-      DEFAULT_CATEGORIES.forEach(c => { map[c] = true; });
+      ALL_POSSIBLE_CATEGORIES.forEach(c => { map[c] = true; });
       return map;
+    }
+
+    function getLocalDateKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getYesterdayDateKey(nowObj = new Date()) {
+      const yest = new Date(nowObj.getFullYear(), nowObj.getMonth(), nowObj.getDate() - 1);
+      return getLocalDateKey(yest);
+    }
+
+    function createDefaultJointState() {
+      return {
+        enabled: false,
+        firstDate: '',
+        totalJoints: 0,
+        totalGrams: 0,
+        jointsWithGramsCount: 0,
+        todayDate: getLocalDateKey(),
+        todayEntries: [], // Solo { time: 'HH:MM', grams: number | null } del giorno in corso
+        yesterdayDate: '',
+        yesterdayCount: 0
+      };
     }
 
     // Stato globale
@@ -579,7 +693,8 @@
       homeSearchQuery: '',
       highlightedItemId: null,
       collection: [],
-      wishlist: []
+      wishlist: [],
+      joint: createDefaultJointState()
     };
 
     // Stato finestra di anteprima
@@ -599,39 +714,153 @@
     let zxingReader = null;
     let barcodeDetectorInterval = null;
     let isScanningLocked = false;
+    let midnightRolloverTimer = null;
+
+    // Stato modale dettagli completi
+    let activeDetailContext = {
+      itemId: null,
+      listKey: 'collection',
+      isEditing: false,
+      editDraft: null
+    };
 
     /**
      * =========================================================================
-     * LOGO LOOTDEX (FEDELE A logo_app.png, ADATTIVO AI TEMI) + ICONA HOME iOS
-     * (FEDELE A logo_icona.png SENZA SCRITTA) + LOGHI CATEGORIE
+     * LOGO LOOTDEX (ADATTIVO AL TEMA) & ICONA SCHERMATA HOME iOS
      * =========================================================================
      */
     function getLootDexChestLogoSvg(sizeClass = 'h-9 w-auto') {
       return `
-        <svg class="${sizeClass} shrink-0 aspect-[160/120] text-main" viewBox="0 0 160 120" fill="none" aria-hidden="true">
-          <g fill="currentColor">
-            <!-- Due barre orizzontali laterali allineate al taglio centrale -->
+        <svg class="${sizeClass} shrink-0" viewBox="0 0 160 120" fill="none" aria-hidden="true">
+          <g fill="var(--logo-stroke)">
+            <!-- Due barre orizzontali laterali -->
             <rect x="6" y="52.5" width="22" height="4.5" />
             <rect x="132" y="52.5" width="22" height="4.5" />
-            <!-- Coperchio superiore con incavo centrale per la serratura -->
+            <!-- Coperchio superiore baule con angoli superiori smussati e incavo serratura -->
             <path d="M38 14 H122 A4 4 0 0 1 126 18 V50 H92 V38.5 H68 V50 H34 V18 A4 4 0 0 1 38 14 Z" />
             <!-- Serratura centrale con foro chiave -->
             <path d="M76.5 46.5 H83.5 V52.5 H81.8 V62 H78.2 V52.5 H76.5 Z" />
-            <!-- Base inferiore con intaglio serratura e 7 barre verticali codice a barre -->
-            <path
-              fill-rule="evenodd"
-              d="M34 58.5 H68 V70 H92 V58.5 H126 V102 A4 4 0 0 1 122 106 H38 A4 4 0 0 1 34 102 Z
-                 M43.5 74.5 V97.5 H51.5 V74.5 Z
-                 M55.5 74.5 V97.5 H59.2 V74.5 Z
-                 M64.2 74.5 V97.5 H75.8 V74.5 Z
-                 M84.5 74.5 V97.5 H88.5 V74.5 Z
-                 M95.5 74.5 V97.5 H106.8 V74.5 Z
-                 M110.8 74.5 V97.5 H117.6 V74.5 Z
-                 M120.8 74.5 V97.5 H123.6 V74.5 Z"
-            />
+            <!-- Corpo inferiore baule con incavo serratura e 7 barre verticali codice a barre ritagliate -->
+            <path d="M34 58.5 H68 V70 H92 V58.5 H126 V102 A4 4 0 0 1 122 106 H38 A4 4 0 0 1 34 102 Z M44 75 V97 H52 V75 Z M56 75 V97 H59.5 V75 Z M64 75 V97 H75.5 V75 Z M83.5 75 V97 H87.5 V75 Z M94 75 V97 H105.5 V75 Z M109.5 75 V97 H116.5 V75 Z M120 75 V97 H123.5 V75 Z" fill-rule="evenodd" />
           </g>
         </svg>
       `;
+    }
+
+    /**
+     * =========================================================================
+     * GESTIONE STATO E ROLLOVER 00:00 PER LA CATEGORIA "JOINT"
+     * =========================================================================
+     */
+    function normalizeJointState(rawJoint) {
+      const base = createDefaultJointState();
+      if (!rawJoint || typeof rawJoint !== 'object') return base;
+
+      base.enabled = Boolean(rawJoint.enabled);
+      base.firstDate = typeof rawJoint.firstDate === 'string' ? rawJoint.firstDate : '';
+      base.totalJoints = Math.max(0, parseInt(rawJoint.totalJoints, 10) || 0);
+      base.totalGrams = Math.max(0, Number(rawJoint.totalGrams) || 0);
+      base.jointsWithGramsCount = Math.max(0, parseInt(rawJoint.jointsWithGramsCount, 10) || 0);
+      base.todayDate = typeof rawJoint.todayDate === 'string' ? rawJoint.todayDate : getLocalDateKey();
+      base.todayEntries = Array.isArray(rawJoint.todayEntries)
+        ? rawJoint.todayEntries
+            .filter(e => e && typeof e.time === 'string')
+            .map(e => ({
+              time: e.time,
+              grams: (e.grams !== null && e.grams !== undefined && !isNaN(Number(e.grams)) && Number(e.grams) > 0)
+                ? Math.round(Number(e.grams) * 1000) / 1000
+                : null
+            }))
+        : [];
+      base.yesterdayDate = typeof rawJoint.yesterdayDate === 'string' ? rawJoint.yesterdayDate : '';
+      base.yesterdayCount = Math.max(0, parseInt(rawJoint.yesterdayCount, 10) || 0);
+
+      return base;
+    }
+
+    function syncJointRollover(shouldPersist = false) {
+      if (!appState.joint) {
+        appState.joint = createDefaultJointState();
+      }
+      const now = new Date();
+      const todayKey = getLocalDateKey(now);
+      const yesterdayKey = getYesterdayDateKey(now);
+      let changed = false;
+
+      // Se todayDate non corrisponde a oggi, sposta su yesterday solo se era ieri (entro 48h), altrimenti azzera
+      if (appState.joint.todayDate !== todayKey) {
+        if (appState.joint.todayDate === yesterdayKey) {
+          appState.joint.yesterdayDate = yesterdayKey;
+          appState.joint.yesterdayCount = appState.joint.todayEntries.length;
+        } else if (appState.joint.yesterdayDate !== yesterdayKey) {
+          appState.joint.yesterdayDate = '';
+          appState.joint.yesterdayCount = 0;
+        }
+        appState.joint.todayDate = todayKey;
+        appState.joint.todayEntries = [];
+        changed = true;
+      } else if (appState.joint.yesterdayDate && appState.joint.yesterdayDate !== yesterdayKey) {
+        appState.joint.yesterdayDate = '';
+        appState.joint.yesterdayCount = 0;
+        changed = true;
+      }
+
+      if (changed && shouldPersist) {
+        saveState();
+      }
+      return changed;
+    }
+
+    function scheduleMidnightRollover() {
+      if (midnightRolloverTimer) {
+        clearTimeout(midnightRolloverTimer);
+      }
+      const now = new Date();
+      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
+      const msUntilMidnight = Math.max(1000, nextMidnight.getTime() - now.getTime());
+
+      midnightRolloverTimer = setTimeout(() => {
+        const changed = syncJointRollover(true);
+        if (changed) {
+          renderCurrentRoute();
+          const statsModal = document.getElementById('joint-stats-modal');
+          if (statsModal && !statsModal.classList.contains('hidden')) {
+            renderJointStatsModalContent(false);
+          }
+        }
+        scheduleMidnightRollover();
+      }, msUntilMidnight);
+    }
+
+    function syncJointCategoryInBlockOrder() {
+      const enabled = Boolean(appState.joint?.enabled);
+      const cleanOrder = appState.blockOrder.filter(c => ALL_POSSIBLE_CATEGORIES.includes(c) && c !== JOINT_CATEGORY);
+      DEFAULT_CATEGORIES.forEach(c => {
+        if (!cleanOrder.includes(c)) cleanOrder.push(c);
+      });
+
+      if (enabled) {
+        const currentIdx = appState.blockOrder.indexOf(JOINT_CATEGORY);
+        if (currentIdx !== -1) {
+          const preserved = appState.blockOrder.filter(c => ALL_POSSIBLE_CATEGORIES.includes(c));
+          DEFAULT_CATEGORIES.forEach(c => {
+            if (!preserved.includes(c)) preserved.push(c);
+          });
+          appState.blockOrder = preserved;
+        } else {
+          appState.blockOrder = [...cleanOrder, JOINT_CATEGORY];
+        }
+      } else {
+        appState.blockOrder = cleanOrder;
+      }
+    }
+
+    function getActiveCollectionCategories() {
+      return appState.blockOrder.filter(cat => cat !== JOINT_CATEGORY || Boolean(appState.joint?.enabled));
+    }
+
+    function getActiveWishlistCategories() {
+      return appState.blockOrder.filter(cat => cat !== JOINT_CATEGORY && DEFAULT_CATEGORIES.includes(cat));
     }
 
     function generateIosHomeScreenIconPng() {
@@ -709,13 +938,13 @@
 
     function getCategoryLogoSvg(category, sizeClass = 'w-5 h-5') {
       switch (category) {
-        case 'Fumetti':
+        case 'Libreria':
           return `
             <svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect x="3" y="3" width="8" height="18" rx="1.8" fill="#38bdf8" fill-opacity="0.22" stroke="#38bdf8" stroke-width="1.8" />
-              <rect x="13" y="3" width="8" height="18" rx="1.8" fill="#38bdf8" fill-opacity="0.12" stroke="#7dd3fc" stroke-width="1.8" />
-              <line x1="5.5" y1="7.5" x2="8.5" y2="7.5" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" />
-              <line x1="15.5" y1="11.5" x2="18.5" y2="11.5" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" />
+              <path d="M12 6.5C9.8 4.8 6.6 4.4 3.5 5v12.5c3.1-.6 6.3-.2 8.5 1.5 2.2-1.7 5.4-2.1 8.5-1.5V5c-3.1-.6-6.3-.2-8.5 1.5z" fill="#38bdf8" fill-opacity="0.22" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round" />
+              <path d="M12 6.5v12.5" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" />
+              <path d="M6.5 9.2c1.5-.2 2.8-.1 3.8.3M6.5 12.2c1.5-.2 2.8-.1 3.8.3" stroke="#7dd3fc" stroke-width="1.4" stroke-linecap="round" />
+              <path d="M13.7 9.5c1-.4 2.3-.5 3.8-.3M13.7 12.5c1-.4 2.3-.5 3.8-.3" stroke="#7dd3fc" stroke-width="1.4" stroke-linecap="round" />
             </svg>
           `;
         case 'Giochi da tavolo':
@@ -736,6 +965,27 @@
               <circle cx="9.2" cy="11.2" r="1.7" fill="#f59e0b" />
               <circle cx="14.8" cy="11.2" r="1.7" fill="#f59e0b" />
               <path d="M9.5 15.4c1.5 1 3.5 1 5 0" stroke="#f59e0b" stroke-width="1.7" stroke-linecap="round" />
+            </svg>
+          `;
+        case 'Musica':
+          return `
+            <svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.5" fill="#ec4899" fill-opacity="0.2" stroke="#ec4899" stroke-width="1.8" />
+              <circle cx="12" cy="12" r="3" fill="#ec4899" fill-opacity="0.3" stroke="#ec4899" stroke-width="1.5" />
+              <circle cx="12" cy="12" r="1" fill="#ec4899" />
+            </svg>
+          `;
+        case 'Joint':
+          return `
+            <svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M12 2.5c-.85 2.95-2.05 5.4-2.25 8.05-1.6-1.5-3.5-2.75-5.85-3.3 1.05 2.25 2.55 3.95 4.55 5.1-2.1-.1-4.05.4-5.85 1.4 2 .85 4.05 1.15 6.15.85-1.25 1.05-2.25 2.35-2.85 3.95 1.8-.55 3.4-1.5 4.75-2.85v4.3h2.7v-4.3c1.35 1.35 2.95 2.3 4.75 2.85-.6-1.6-1.6-2.9-2.85-3.95 2.1.3 4.15 0 6.15-.85-1.8-1-3.75-1.5-5.85-1.4 2-1.15 3.5-2.85 4.55-5.1-2.35.55-4.25 1.8-5.85 3.3-.2-2.65-1.4-5.1-2.25-8.05z"
+                fill="#10b981"
+                fill-opacity="0.26"
+                stroke="#10b981"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+              />
             </svg>
           `;
         case 'Lattine':
@@ -761,12 +1011,20 @@
         const rawStr = localStorage.getItem(STORAGE_KEY);
         const parsed = rawStr ? JSON.parse(rawStr) : null;
 
+        const jointNormalized = normalizeJointState(parsed?.joint);
+
         const validOrder = Array.isArray(parsed?.blockOrder)
-          ? parsed.blockOrder.filter(c => DEFAULT_CATEGORIES.includes(c))
+          ? parsed.blockOrder.filter(c => ALL_POSSIBLE_CATEGORIES.includes(c))
           : [];
         DEFAULT_CATEGORIES.forEach(c => {
           if (!validOrder.includes(c)) validOrder.push(c);
         });
+        if (jointNormalized.enabled) {
+          if (!validOrder.includes(JOINT_CATEGORY)) validOrder.push(JOINT_CATEGORY);
+        } else {
+          const jIdx = validOrder.indexOf(JOINT_CATEGORY);
+          if (jIdx !== -1) validOrder.splice(jIdx, 1);
+        }
 
         const savedTheme = APP_THEMES.some(t => t.id === parsed?.theme) ? parsed.theme : 'scuro';
 
@@ -801,9 +1059,11 @@
           homeSearchQuery: '',
           highlightedItemId: null,
           collection: Array.isArray(parsed?.collection) ? parsed.collection : [],
-          wishlist: Array.isArray(parsed?.wishlist) ? parsed.wishlist : []
+          wishlist: Array.isArray(parsed?.wishlist) ? parsed.wishlist : [],
+          joint: jointNormalized
         };
 
+        syncJointRollover(true);
         applyTheme();
       } catch (err) {
         console.error('Errore lettura localStorage:', err);
@@ -813,13 +1073,15 @@
 
     function saveState() {
       try {
+        syncJointRollover(false);
         const payload = {
           theme: appState.theme,
           blockOrder: appState.blockOrder,
           sortBy: appState.sortBy,
           viewMode: appState.viewMode,
           collection: appState.collection,
-          wishlist: appState.wishlist
+          wishlist: appState.wishlist,
+          joint: appState.joint
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         return true;
@@ -854,7 +1116,7 @@
      * COMPRESSIONE AUTOMATICA IMMAGINI
      * =========================================================================
      */
-    function compressImageSourceToDataUrl(source, maxDim = 900, quality = 0.78, minSide = 0) {
+    function compressImageSourceToDataUrl(source, maxDim = 900, quality = 0.78) {
       return new Promise((resolve, reject) => {
         const img = new Image();
         img.crossOrigin = 'anonymous';
@@ -864,10 +1126,6 @@
             let height = img.height;
             if (!width || !height) {
               reject(new Error('Dimensioni immagine non valide'));
-              return;
-            }
-            if (minSide && Math.min(width, height) < minSide) {
-              reject(new Error('Immagine troppo piccola (placeholder)'));
               return;
             }
             if (width > maxDim || height > maxDim) {
@@ -942,14 +1200,16 @@
     function getItemListHeadline(item) {
       const d = item.data || {};
       switch (item.category) {
-        case 'Fumetti':
-          return d.titolo || 'Fumetto senza titolo';
+        case 'Libreria':
+          return d.titolo || 'Volume senza titolo';
         case 'Giochi da tavolo':
           return d.nome || 'Gioco senza nome';
         case 'Funko Pop':
           return d.personaggio || 'Funko Pop senza personaggio';
         case 'Lattine':
           return d.marca || d.gusto || 'Lattina';
+        case 'Musica':
+          return d.nome_album || 'Album senza titolo';
         default:
           return 'Oggetto';
       }
@@ -960,13 +1220,16 @@
       if (item.category === 'Lattine') {
         return [d.marca, d.gusto].filter(Boolean).join(' - ') || 'Lattina';
       }
+      if (item.category === 'Musica') {
+        return d.nome_album || 'Album senza titolo';
+      }
       return getItemListHeadline(item);
     }
 
     function getItemListSubDetails(item) {
       const d = item.data || {};
       switch (item.category) {
-        case 'Fumetti':
+        case 'Libreria':
           return [
             { label: 'Autore', value: d.autore || '—' },
             { label: 'Editore', value: d.editore || '—' }
@@ -985,6 +1248,11 @@
           return [
             { label: 'Gusto', value: d.gusto || '—' },
             { label: 'Capacità', value: d.capacita || '—' }
+          ];
+        case 'Musica':
+          return [
+            { label: 'Artista', value: d.artista || '—' },
+            { label: 'Anno', value: d.anno || '—' }
           ];
         default:
           return [];
@@ -1119,21 +1387,18 @@
 
     /**
      * =========================================================================
-     * RICERCA API MULTI-SORGENTE (FUMETTI, GIOCHI DA TAVOLO, FUNKO POP, LATTINE)
+     * RICERCA API (FUMETTI, LATTINE, GIOCHI DA TAVOLO, FUNKO POP, MUSICA)
      * =========================================================================
-     * Tutte le fonti pertinenti vengono interrogate IN PARALLELO, poi i risultati
-     * vengono uniti campo per campo in base alla priorità di ciascuna fonte.
-     * Una fonte che non risponde (rete, CORS, limite giornaliero) viene saltata
-     * senza bloccare le altre. Il report dell'ultima ricerca è in
-     * window.__lastLookupReport (e in console) per capire chi ha risposto.
      */
-    const LOOKUP_TIMEOUT_MS = 8000;
-
-    async function fetchJsonSafe(url, timeoutMs = LOOKUP_TIMEOUT_MS, init = {}) {
+    async function fetchJsonSafe(url, timeoutMs = 8000, extraHeaders = null) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const res = await fetch(url, { ...init, signal: controller.signal });
+        const fetchOpts = { signal: controller.signal };
+        if (extraHeaders) {
+          fetchOpts.headers = extraHeaders;
+        }
+        const res = await fetch(url, fetchOpts);
         clearTimeout(timer);
         if (!res.ok) return { ok: false, status: res.status, data: null };
         const data = await res.json();
@@ -1144,32 +1409,20 @@
       }
     }
 
-    async function fetchTextSafe(url, timeoutMs = LOOKUP_TIMEOUT_MS, init = {}) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        const res = await fetch(url, { ...init, signal: controller.signal });
-        clearTimeout(timer);
-        if (!res.ok) return { ok: false, status: res.status, text: '' };
-        const text = await res.text();
-        return { ok: true, status: res.status, text };
-      } catch (err) {
-        clearTimeout(timer);
-        return { ok: false, status: 0, text: '', error: err };
+    function formatDurationMs(totalMs) {
+      const ms = Number(totalMs);
+      if (!ms || isNaN(ms) || ms <= 0) return '';
+      const totalSeconds = Math.round(ms / 1000);
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      if (hours > 0) {
+        return `${hours}:${pad(minutes)}:${pad(seconds)}`;
       }
+      return `${minutes}:${pad(seconds)}`;
     }
 
-    function withTimeout(promise, ms) {
-      return new Promise((resolve, reject) => {
-        const t = setTimeout(() => reject(new Error('timeout')), ms);
-        promise.then(
-          (v) => { clearTimeout(t); resolve(v); },
-          (e) => { clearTimeout(t); reject(e); }
-        );
-      });
-    }
-
-    /* ---------- Codici: validazione, conversioni, varianti ---------- */
     function isbn13ToIsbn10(isbn13) {
       const digits = String(isbn13 || '').replace(/[^0-9]/g, '');
       if (digits.length !== 13 || !digits.startsWith('978')) return null;
@@ -1183,700 +1436,6 @@
       return core + check;
     }
 
-    function isbn10Valid(s) {
-      if (!/^\d{9}[\dX]$/.test(s)) return false;
-      let sum = 0;
-      for (let i = 0; i < 10; i++) {
-        const v = s[i] === 'X' ? 10 : parseInt(s[i], 10);
-        sum += v * (10 - i);
-      }
-      return sum % 11 === 0;
-    }
-
-    function isbn10ToIsbn13(i10) {
-      const core = '978' + i10.slice(0, 9);
-      let sum = 0;
-      for (let i = 0; i < 12; i++) sum += parseInt(core[i], 10) * (i % 2 === 0 ? 1 : 3);
-      return core + String((10 - (sum % 10)) % 10);
-    }
-
-    // true/false = cifra di controllo GS1 valida o no; null = non verificabile
-    function gtinCheckValid(code) {
-      if (!/^\d+$/.test(code) || ![8, 12, 13, 14].includes(code.length)) return null;
-      const digits = code.split('').map(Number);
-      const check = digits.pop();
-      let sum = 0;
-      digits.reverse().forEach((d, i) => { sum += d * (i % 2 === 0 ? 3 : 1); });
-      return ((10 - (sum % 10)) % 10) === check;
-    }
-
-    function issnFromEan977(ean13) {
-      const d = ean13.slice(3, 10);
-      let sum = 0;
-      for (let i = 0; i < 7; i++) sum += parseInt(d[i], 10) * (8 - i);
-      const c = (11 - (sum % 11)) % 11;
-      return `${d.slice(0, 4)}-${d.slice(4)}${c === 10 ? 'X' : c}`;
-    }
-
-    function buildCodeContext(cleanCode) {
-      let code = String(cleanCode || '').toUpperCase();
-      const notes = [];
-
-      // ISBN-10 → ISBN-13
-      if (/^\d{9}[\dX]$/.test(code) && isbn10Valid(code)) {
-        code = isbn10ToIsbn13(code);
-      }
-
-      const variants = [];
-      const addVar = (v) => { if (v && !variants.includes(v)) variants.push(v); };
-      if (/^\d+$/.test(code)) {
-        if (code.length === 12) { addVar('0' + code); addVar(code); }
-        else if (code.length === 13) { addVar(code); if (code.startsWith('0')) addVar(code.slice(1)); }
-        else if (code.length === 14) { if (code.startsWith('0')) addVar(code.slice(1)); addVar(code); }
-        else addVar(code);
-      } else {
-        addVar(code);
-      }
-
-      const main = variants[0];
-      const isBook = /^97[89]\d{10}$/.test(main);
-      const isPeriodical = /^977\d{10}$/.test(main);
-      const isbn13 = isBook ? main : null;
-      const isbn10 = isBook ? isbn13ToIsbn10(main) : null;
-      const checkOk = gtinCheckValid(main);
-      if (checkOk === false) {
-        notes.push('Il codice non supera il controllo della cifra finale: potrebbe essere stato letto male.');
-      }
-
-      return {
-        code, main, variants, isBook, isPeriodical, isbn13, isbn10,
-        issn: isPeriodical ? issnFromEan977(main) : null,
-        checkOk, notes
-      };
-    }
-
-    /* ---------- Utilità di testo ---------- */
-    const LANG_MAP = {
-      it: 'ITA', ita: 'ITA', en: 'ENG', eng: 'ENG', fr: 'FRA', fre: 'FRA', fra: 'FRA',
-      de: 'DEU', ger: 'DEU', deu: 'DEU', es: 'SPA', spa: 'SPA', ja: 'JPN', jpn: 'JPN',
-      pt: 'POR', por: 'POR'
-    };
-    function normalizeLang(code) {
-      const k = String(code || '').toLowerCase().replace('/languages/', '').split(/[-_]/)[0].trim();
-      return LANG_MAP[k] || (k ? k.toUpperCase() : '');
-    }
-    function guessLangFromText(text) {
-      const t = String(text || '');
-      if (/\b(italiano|italian|edizione italiana|versione italiana|in italiano)\b/i.test(t)) return 'ITA';
-      if (/\b(english|inglese|english edition)\b/i.test(t)) return 'ENG';
-      return '';
-    }
-    function guessLangFromIsbn(isbn13) {
-      if (!isbn13) return '';
-      if (/^(97888|97912)/.test(isbn13)) return 'ITA';
-      if (/^(9780|9781)/.test(isbn13)) return 'ENG';
-      if (/^(9782|97910)/.test(isbn13)) return 'FRA';
-      if (/^9783/.test(isbn13)) return 'DEU';
-      if (/^9784/.test(isbn13)) return 'JPN';
-      if (/^(97884|97913)/.test(isbn13)) return 'SPA';
-      return '';
-    }
-    function httpsify(url) {
-      return String(url || '').replace(/^http:\/\//i, 'https://');
-    }
-    function extractYear(text) {
-      const m = String(text || '').match(/(?:©|\(c\)|copyright|anno|year|published|pubblicat[oa]|released?|uscita)\D{0,12}((?:19|20)\d{2})\b/i);
-      return m ? m[1] : '';
-    }
-    function parseImprint(s) {
-      const str = String(s || '');
-      const year = (str.match(/\b(1[5-9]\d{2}|20\d{2})\b/) || [])[1] || '';
-      let editore = '';
-      const m = str.match(/:\s*([^,;\[\]]+?)\s*(?:,|;|\[|$)/);
-      if (m) editore = m[1].trim();
-      return { editore, anno: year };
-    }
-    function cleanAuthorName(s) {
-      let t = String(s || '')
-        .replace(/<[^>]*>/g, '')
-        .replace(/\([^)]*\)/g, '')
-        .replace(/\[[^\]]*\]/g, '')
-        .replace(/\b\d{4}\s*-\s*(\d{4})?/g, '')
-        .replace(/\.\s*(Auteur|Illustrateur|Dessinateur|Sc[ée]nariste|Coloriste|Traducteur|[ÉE]diteur)[^.]*\.?$/i, '')
-        .replace(/[\s,.;]+$/g, '')
-        .trim();
-      const parts = t.split(',');
-      if (parts.length === 2 && parts[0].trim() && parts[1].trim()) {
-        t = `${parts[1].trim()} ${parts[0].trim()}`;
-      }
-      return t;
-    }
-    function buildFormatString(physicalFormat, dims) {
-      const fmtMap = {
-        'paperback': 'Brossurato', 'trade paperback': 'Brossurato', 'mass market paperback': 'Brossurato tascabile',
-        'hardcover': 'Cartonato', 'board book': 'Cartonato', 'comic': 'Fumetto'
-      };
-      const raw = String(physicalFormat || '').trim();
-      const f = fmtMap[raw.toLowerCase()] || raw;
-      let d = '';
-      const m = String(dims || '').match(/([\d.,]+)\s*x\s*([\d.,]+)(?:\s*x\s*[\d.,]+)?\s*(inches|inch|in|centimeters|centimetres|cm|millimeters|millimetres|mm)?/i);
-      if (m) {
-        let a = parseFloat(m[1].replace(',', '.'));
-        let b = parseFloat(m[2].replace(',', '.'));
-        const u = (m[3] || '').toLowerCase();
-        if (u.startsWith('in')) { a *= 2.54; b *= 2.54; }
-        else if (u.startsWith('mm') || u.startsWith('mill')) { a /= 10; b /= 10; }
-        if (a > 0 && b > 0) d = `${Math.round(Math.min(a, b))}x${Math.round(Math.max(a, b))} cm`;
-      }
-      return [f, d].filter(Boolean).join(' ');
-    }
-    function fillIfEmpty(target, src) {
-      Object.entries(src || {}).forEach(([k, v]) => {
-        if (v !== undefined && v !== null && String(v).trim() && !target[k]) target[k] = String(v).trim();
-      });
-    }
-    function makeResult(source, category, weight) {
-      return { source, category: category || null, weight: weight || 0, fields: {}, generic: null, images: [], notes: [] };
-    }
-
-    /* ---------- Classificazione e mappatura prodotti generici ---------- */
-    function classifyText(text) {
-      const t = String(text || '').toLowerCase();
-      if (/funko|\bpop!|vinyl fig/.test(t)) return 'Funko Pop';
-      if (/board ?game|gioco da tavolo|giochi da tavolo|card game|gioco di carte|party game|tabletop|jeu de soci|brettspiel|juego de mesa|espansione per|expansion pack|dice game/.test(t)) return 'Giochi da tavolo';
-      if (/comic|fumett|manga|graphic novel|\bvolume\b|\balbo\b|\btpb\b|bonelli|star comics|panini comics|\bissue\b|paperback|hardcover|\bbook\b|\blibro\b/.test(t)) return 'Fumetti';
-      if (/beverage|soft drink|energy drink|bevanda|lattina|\bsoda\b|\bcola\b/.test(t)) return 'Lattine';
-      return null;
-    }
-
-    function cleanGameTitle(title, brand) {
-      let t = String(title || '').replace(/\s+/g, ' ').trim();
-      [
-        /\b(gioco da tavolo|giochi da tavolo|board ?game|gioco di carte|card game|party game|brettspiel|jeu de soci[eé]t[eé])\b/ig,
-        /\b(edizione italiana|versione italiana|italian edition|in italiano|italiano)\b/ig,
-        /\(\s*(ita|italiano|italian|eng|multi(?:lingua|lingual)?)\s*\)/ig
-      ].forEach(r => { t = t.replace(r, ' '); });
-      t = t.replace(/\s{2,}/g, ' ').trim();
-      if (brand && t.toLowerCase().startsWith(brand.toLowerCase() + ' ')) {
-        const rest = t.slice(brand.length).trim();
-        if (rest.length >= 3) t = rest;
-      }
-      t = t.replace(/^[\s\-–:|,]+|[\s\-–:|,]+$/g, '').replace(/\s{2,}/g, ' ').trim();
-      return t || String(title || '').trim();
-    }
-
-    function extractGameMeta(text) {
-      const out = {};
-      const t = String(text || '');
-      let m = t.match(/(\d{1,2})\s*(?:-|–|—|a|to)\s*(\d{1,2})\s*(?:giocatori|players|player|spieler|joueurs|jugadores)/i)
-        || t.match(/(?:giocatori|players)\s*[:\-]?\s*(\d{1,2})\s*(?:-|–|—|a|to)\s*(\d{1,2})/i);
-      if (m) out.giocatori = `${m[1]}-${m[2]}`;
-      else {
-        m = t.match(/\b(\d{1,2})\+?\s*(?:giocatori|players)\b/i);
-        if (m) out.giocatori = m[1];
-      }
-      m = t.match(/(\d{1,3})\s*(?:-|–|—|a|to)\s*(\d{1,3})\s*(?:min|minuti|minutes)\b/i);
-      if (m) out.durata = `${m[1]}-${m[2]} min`;
-      else {
-        m = t.match(/\b(\d{1,3})\s*(?:min|minuti|minutes)\b/i);
-        if (m) out.durata = `${m[1]} min`;
-      }
-      return out;
-    }
-
-    function parseFunkoTitle(title, brand) {
-      let t = String(title || '').replace(/\s+/g, ' ').trim();
-      let numero = '';
-      const nm = t.match(/#\s*(\d{1,4})\b/);
-      if (nm) { numero = '#' + nm[1]; t = t.replace(nm[0], ' '); }
-
-      const edRegex = /\b(chase|glow(?: in the dark)?|gitd|metallic|flocked|diamond(?: glitter)?|exclusive|special edition|convention|sdcc|nycc|translucent|chrome)\b/ig;
-      const edMatches = t.match(edRegex) || [];
-      const edizione = [...new Set(edMatches.map(s => s.trim()))].join(' / ');
-      t = t.replace(edRegex, ' ');
-
-      const parens = [...t.matchAll(/\(([^)]*)\)/g)].map(m => m[1].trim()).filter(Boolean);
-      t = t.replace(/\([^)]*\)/g, ' ');
-      t = t.replace(/\b(funko|pop!?|vinyl|figure|figura|statuetta|bobble-?head|collectible|toy)\b/ig, ' ')
-        .replace(/\s{2,}/g, ' ').replace(/^[\s\-–:|,!]+|[\s\-–:|,!]+$/g, '').trim();
-
-      let serie = '';
-      let personaggio = t;
-      if (t.includes(':')) {
-        const [a, ...rest] = t.split(':');
-        if (rest.join(':').trim()) { serie = a.trim(); personaggio = rest.join(':').trim(); }
-      } else if (/\s-\s/.test(t)) {
-        const [a, ...rest] = t.split(/\s-\s/);
-        if (rest.join(' - ').trim()) { serie = a.trim(); personaggio = rest.join(' - ').trim(); }
-      }
-      if (parens.length) personaggio = `${personaggio} (${parens.join(', ')})`;
-      if (!serie && brand && !/funko/i.test(brand)) serie = brand;
-      return { personaggio: personaggio.trim(), serie, numero_pop: numero, edizione };
-    }
-
-    // g = { title, brand, manufacturer, description, author, publisher, year }
-    function mapGenericToCategory(g, category) {
-      const title = String(g.title || '').trim();
-      const brand = String(g.brand || '').trim();
-      const maker = String(g.manufacturer || '').trim();
-      const desc = String(g.description || '');
-      const text = `${title} ${desc}`;
-      const year = String(g.year || '').trim() || extractYear(text);
-      const lang = guessLangFromText(text);
-      const out = {};
-
-      if (!title) return out;
-
-      if (category === 'Giochi da tavolo') {
-        out.nome = cleanGameTitle(title, brand);
-        out.editore = brand || maker;
-        out.anno_pubblicazione = year;
-        out.lingua = lang;
-        Object.assign(out, extractGameMeta(text));
-      } else if (category === 'Funko Pop') {
-        Object.assign(out, parseFunkoTitle(title, brand));
-        out.anno = year;
-      } else if (category === 'Fumetti') {
-        out.titolo = title.replace(/\s*\((paperback|hardcover|copertina[^)]*|brossura[^)]*)\)\s*$/i, '');
-        out.autore = g.author || '';
-        out.editore = g.publisher || brand || maker;
-        out.anno_pubblicazione = year;
-        out.lingua = lang;
-      } else if (category === 'Lattine') {
-        const qm = text.match(/(\d+(?:[.,]\d+)?)\s?(ml|cl|l|fl\.?\s?oz|oz)\b/i);
-        out.marca = brand;
-        let gusto = title;
-        if (qm) gusto = gusto.replace(qm[0], ' ');
-        if (brand && gusto.toLowerCase().startsWith(brand.toLowerCase() + ' ')) gusto = gusto.slice(brand.length);
-        out.gusto = gusto.replace(/\s{2,}/g, ' ').replace(/^[\s\-–:|,]+|[\s\-–:|,]+$/g, '').trim();
-        out.capacita = qm ? qm[0].replace(/\s+/g, ' ') : '';
-        out.anno = year;
-        out.lingua = lang;
-      }
-      return out;
-    }
-
-    function genericResult(source, data, images, extraNotes) {
-      const title = String(data.title || '').trim();
-      if (!title) return null;
-      const res = makeResult(source, classifyText(`${title} ${data.categoryText || ''} ${data.description || ''}`), 2);
-      res.generic = data;
-      (images || []).forEach(u => { if (u) res.images.push(httpsify(u)); });
-      (extraNotes || []).forEach(n => res.notes.push(n));
-      return res;
-    }
-
-    /* ---------- Helper per le fonti ---------- */
-    async function fetchOffLike(host, ctx) {
-      const fieldsParam = 'product_name,product_name_it,brands,quantity,image_front_url,image_url,lang,generic_name,categories_tags';
-      for (const v of ctx.variants) {
-        const r = await fetchJsonSafe(`https://${host}/api/v2/product/${encodeURIComponent(v)}.json?fields=${fieldsParam}`);
-        if (r.ok && r.data && r.data.status === 1 && r.data.product) return r.data.product;
-        if (r.status === 0) break;
-      }
-      return null;
-    }
-
-    async function wikidataQuery(sparql) {
-      return fetchJsonSafe('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(sparql), 9000);
-    }
-
-    async function sruDublinCore(url) {
-      const r = await fetchTextSafe(url, 9000);
-      if (!r.ok || !r.text) return null;
-      const doc = new DOMParser().parseFromString(r.text, 'text/xml');
-      const g = (tag) => Array.from(doc.getElementsByTagName(tag)).map(n => (n.textContent || '').trim()).filter(Boolean);
-      const out = { title: g('dc:title'), creator: g('dc:creator'), publisher: g('dc:publisher'), date: g('dc:date'), language: g('dc:language') };
-      return out.title.length ? out : null;
-    }
-
-    function dcToResult(source, dc, ctx) {
-      const res = makeResult(source, 'Fumetti', 5);
-      const f = {};
-      f.titolo = String(dc.title[0] || '').split(' / ')[0].replace(/\s*\[[^\]]*\]\s*/g, ' ').trim();
-      if (dc.creator.length) f.autore = dc.creator.map(cleanAuthorName).filter(Boolean).slice(0, 3).join(', ');
-      const pub = String(dc.publisher[0] || '');
-      if (pub.includes(':')) { const imp = parseImprint(pub); f.editore = imp.editore; f.anno_pubblicazione = imp.anno; }
-      else f.editore = pub.replace(/,?\s*(1[5-9]\d{2}|20\d{2}).*$/, '').trim();
-      if (!f.anno_pubblicazione) {
-        const y = (String(dc.date[0] || '').match(/\b(1[5-9]\d{2}|20\d{2})\b/) || [])[1];
-        if (y) f.anno_pubblicazione = y;
-      }
-      if (dc.language[0]) f.lingua = normalizeLang(dc.language[0]);
-      fillIfEmpty(res.fields, f);
-      return res;
-    }
-
-    /* ---------- Elenco delle fonti ---------- */
-    // wave 1: sempre; wave 2: solo se manca ancora titolo o immagine (risparmia le quote giornaliere gratuite)
-    const gp = (base) => (ctx) => base + (ctx.isBook ? 100 : 0);
-
-    const LOOKUP_PROVIDERS = [
-      // ===================== LIBRI & FUMETTI =====================
-      {
-        id: 'googlebooks', name: 'Google Books', wave: 1, priority: () => 10,
-        applies: (ctx) => ctx.isBook,
-        run: async (ctx) => {
-          const ids = [ctx.isbn13, ctx.isbn10].filter(Boolean);
-          const urls = [`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(ctx.isbn13)}&maxResults=5`];
-          if (ctx.isbn10) urls.push(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(ctx.isbn10)}&maxResults=5`);
-          urls.push(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(ctx.isbn13)}&maxResults=5`);
-          const responses = await Promise.all(urls.map(u => fetchJsonSafe(u)));
-          const res = makeResult('Google Books', 'Fumetti', 5);
-          let found = false;
-          responses.forEach((r, idx) => {
-            const items = r.ok && Array.isArray(r.data?.items) ? r.data.items : [];
-            if (!items.length) return;
-            const strict = idx === urls.length - 1; // la ricerca libera richiede corrispondenza esatta dell'ISBN
-            const exact = items.find(it => (it.volumeInfo?.industryIdentifiers || [])
-              .some(i => ids.includes(String(i.identifier || '').replace(/-/g, ''))));
-            const match = exact || (strict ? null : items[0]);
-            if (!match) return;
-            found = true;
-            const vol = match.volumeInfo || {};
-            fillIfEmpty(res.fields, {
-              titolo: vol.title ? (vol.subtitle ? `${vol.title} - ${vol.subtitle}` : vol.title) : '',
-              autore: Array.isArray(vol.authors) ? vol.authors.join(', ') : '',
-              editore: vol.publisher,
-              anno_pubblicazione: vol.publishedDate ? String(vol.publishedDate).slice(0, 4) : '',
-              lingua: vol.language ? normalizeLang(vol.language) : ''
-            });
-            const il = vol.imageLinks || {};
-            const thumb = il.thumbnail || il.smallThumbnail;
-            if (thumb) res.images.push(httpsify(thumb).replace(/zoom=\d/, 'zoom=0').replace('&edge=curl', ''));
-            [il.extraLarge, il.large, il.medium, thumb].forEach(u => { if (u) res.images.push(httpsify(u)); });
-          });
-          return found ? res : null;
-        }
-      },
-      {
-        id: 'openlibrary', name: 'Open Library', wave: 1, priority: () => 30,
-        applies: (ctx) => ctx.isBook,
-        run: async (ctx) => {
-          const ids = [ctx.isbn13, ctx.isbn10].filter(Boolean);
-          const keys = encodeURIComponent(ids.map(i => `ISBN:${i}`).join(','));
-          const [dataRes, detRes, searchRes] = await Promise.all([
-            fetchJsonSafe(`https://openlibrary.org/api/books?bibkeys=${keys}&jscmd=data&format=json`),
-            fetchJsonSafe(`https://openlibrary.org/api/books?bibkeys=${keys}&jscmd=details&format=json`),
-            fetchJsonSafe(`https://openlibrary.org/search.json?isbn=${encodeURIComponent(ctx.isbn13)}&limit=1`)
-          ]);
-          const pick = (obj) => ids.map(i => obj && obj[`ISBN:${i}`]).find(Boolean);
-          const book = dataRes.ok ? pick(dataRes.data) : null;
-          const det = detRes.ok ? (pick(detRes.data)?.details || null) : null;
-          const doc = searchRes.ok && Array.isArray(searchRes.data?.docs) ? searchRes.data.docs[0] : null;
-          if (!book && !det && !doc) return null;
-
-          const res = makeResult('Open Library', 'Fumetti', 5);
-          if (book) {
-            const m = String(book.publish_date || '').match(/\d{4}/);
-            fillIfEmpty(res.fields, {
-              titolo: book.title,
-              autore: Array.isArray(book.authors) ? book.authors.map(a => a.name).join(', ') : '',
-              editore: Array.isArray(book.publishers) && book.publishers[0] ? book.publishers[0].name : '',
-              anno_pubblicazione: m ? m[0] : ''
-            });
-            if (book.cover) [book.cover.large, book.cover.medium, book.cover.small].forEach(u => { if (u) res.images.push(httpsify(u)); });
-          }
-          if (det) {
-            fillIfEmpty(res.fields, {
-              titolo: det.title,
-              serie: Array.isArray(det.series) ? det.series[0] : (det.series || ''),
-              formato_legatura: buildFormatString(det.physical_format, det.physical_dimensions),
-              lingua: Array.isArray(det.languages) && det.languages[0] ? normalizeLang(det.languages[0].key) : ''
-            });
-            if (!res.fields.editore && Array.isArray(det.publishers)) res.fields.editore = String(det.publishers[0] || '');
-            const my = String(det.publish_date || '').match(/\d{4}/);
-            if (!res.fields.anno_pubblicazione && my) res.fields.anno_pubblicazione = my[0];
-          }
-          if (doc) {
-            fillIfEmpty(res.fields, {
-              titolo: doc.title,
-              autore: Array.isArray(doc.author_name) ? doc.author_name.join(', ') : '',
-              editore: Array.isArray(doc.publisher) ? doc.publisher[0] : '',
-              anno_pubblicazione: doc.first_publish_year ? String(doc.first_publish_year) : ''
-            });
-            if (Array.isArray(doc.language) && doc.language[0]) fillIfEmpty(res.fields, { lingua: normalizeLang(doc.language[0]) });
-            if (doc.cover_i) res.images.push(`https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`);
-          }
-          return res;
-        }
-      },
-      {
-        id: 'openbd', name: 'openBD (Giappone)', wave: 1, priority: () => 8,
-        applies: (ctx) => ctx.isBook && ctx.isbn13.startsWith('9784'),
-        run: async (ctx) => {
-          const r = await fetchJsonSafe(`https://api.openbd.jp/v1/get?isbn=${encodeURIComponent(ctx.isbn13)}`);
-          const s = r.ok && Array.isArray(r.data) && r.data[0] ? r.data[0].summary : null;
-          if (!s || !s.title) return null;
-          const res = makeResult('openBD', 'Fumetti', 5);
-          fillIfEmpty(res.fields, {
-            titolo: s.volume ? `${s.title} ${s.volume}` : s.title,
-            serie: s.series,
-            editore: s.publisher,
-            anno_pubblicazione: String(s.pubdate || '').slice(0, 4),
-            autore: s.author,
-            lingua: 'JPN'
-          });
-          if (s.cover) res.images.push(httpsify(s.cover));
-          return res;
-        }
-      },
-      {
-        id: 'sbn', name: 'OPAC SBN (Italia)', wave: 1, priority: () => 20,
-        applies: (ctx) => ctx.isBook && /^(97888|97912)/.test(ctx.isbn13),
-        run: async (ctx) => {
-          const r = await fetchJsonSafe(`https://opac.sbn.it/opacmobilegw/search.json?isbn=${encodeURIComponent(ctx.isbn13)}`, 9000);
-          const rec = r.ok && r.data ? (r.data.briefRecords || r.data.records || [])[0] : null;
-          if (!rec || !rec.titolo) return null;
-          const res = makeResult('OPAC SBN', 'Fumetti', 5);
-          const imp = parseImprint(rec.pubblicazione || '');
-          fillIfEmpty(res.fields, {
-            titolo: String(rec.titolo).split(' / ')[0].replace(/\s*\[[^\]]*\]\s*/g, ' ').trim(),
-            autore: cleanAuthorName(rec.autorePrincipale || rec.autore || ''),
-            editore: imp.editore,
-            anno_pubblicazione: imp.anno,
-            lingua: 'ITA'
-          });
-          return res;
-        }
-      },
-      {
-        id: 'bnf', name: 'BnF (Francia)', wave: 1, priority: () => 40,
-        applies: (ctx) => ctx.isBook && /^(9782|97910)/.test(ctx.isbn13),
-        run: async (ctx) => {
-          const q = encodeURIComponent(`bib.isbn all "${ctx.isbn13}"`);
-          const dc = await sruDublinCore(`https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&query=${q}&recordSchema=dublincore&maximumRecords=1`);
-          return dc ? dcToResult('BnF', dc, ctx) : null;
-        }
-      },
-      {
-        id: 'dnb', name: 'DNB (Germania)', wave: 1, priority: () => 41,
-        applies: (ctx) => ctx.isBook && /^9783/.test(ctx.isbn13),
-        run: async (ctx) => {
-          const q = encodeURIComponent(`num=${ctx.isbn13}`);
-          const dc = await sruDublinCore(`https://services.dnb.de/sru/dnb?version=1.1&operation=searchRetrieve&query=${q}&recordSchema=oai_dc&maximumRecords=1`);
-          return dc ? dcToResult('DNB', dc, ctx) : null;
-        }
-      },
-      {
-        id: 'wikidata_issn', name: 'Wikidata (periodici)', wave: 1, priority: () => 45,
-        applies: (ctx) => ctx.isPeriodical && !!ctx.issn,
-        run: async (ctx) => {
-          const q = `SELECT ?itemLabel ?pubLabel WHERE { ?item wdt:P236 "${ctx.issn}" . OPTIONAL { ?item wdt:P123 ?pub } SERVICE wikibase:label { bd:serviceParam wikibase:language "it,en". } } LIMIT 1`;
-          const r = await wikidataQuery(q);
-          const b = r.ok ? r.data?.results?.bindings?.[0] : null;
-          if (!b || !b.itemLabel?.value) return null;
-          const res = makeResult('Wikidata (ISSN)', 'Fumetti', 3);
-          fillIfEmpty(res.fields, {
-            titolo: b.itemLabel.value,
-            serie: b.itemLabel.value,
-            editore: b.pubLabel?.value || '',
-            lingua: ''
-          });
-          res.notes.push(`Codice 977 = periodico (ISSN ${ctx.issn}): aggiungi a mano il numero dell'uscita nel titolo.`);
-          return res;
-        }
-      },
-
-      // ===================== PRODOTTI: fonti libere =====================
-      {
-        id: 'openfoodfacts', name: 'Open Food Facts', wave: 1, priority: () => 20,
-        applies: (ctx) => !ctx.isBook,
-        run: async (ctx) => {
-          const prod = await fetchOffLike('world.openfoodfacts.org', ctx);
-          if (!prod) return null;
-          const res = makeResult('Open Food Facts', 'Lattine', 4);
-          const l = prod.lang ? String(prod.lang).toUpperCase() : '';
-          fillIfEmpty(res.fields, {
-            marca: prod.brands ? String(prod.brands).split(',')[0].trim() : '',
-            gusto: prod.product_name_it || prod.product_name || prod.generic_name || '',
-            capacita: prod.quantity,
-            lingua: l ? (l.startsWith('IT') ? 'ITA' : l.startsWith('EN') ? 'ENG' : l) : ''
-          });
-          [prod.image_front_url, prod.image_url].forEach(u => { if (u) res.images.push(httpsify(u)); });
-          return res;
-        }
-      },
-      {
-        id: 'openproductsfacts', name: 'Open Products Facts', wave: 1, priority: gp(35),
-        applies: (ctx) => !ctx.isBook,
-        run: async (ctx) => {
-          const prod = await fetchOffLike('world.openproductsfacts.org', ctx);
-          if (!prod) return null;
-          return genericResult('Open Products Facts', {
-            title: prod.product_name_it || prod.product_name || prod.generic_name || '',
-            brand: prod.brands ? String(prod.brands).split(',')[0].trim() : '',
-            description: prod.generic_name
-          }, [prod.image_front_url, prod.image_url]);
-        }
-      },
-      {
-        id: 'wikidata_gtin', name: 'Wikidata (GTIN)', wave: 1, priority: gp(40),
-        applies: (ctx) => !ctx.isBook,
-        run: async (ctx) => {
-          const values = ctx.variants.filter(v => /^\d+$/.test(v)).map(v => `"${v}"`).join(' ');
-          if (!values) return null;
-          const q = `SELECT ?itemLabel ?itemDescription ?brandLabel ?pubLabel ?image WHERE { VALUES ?g { ${values} } ?item wdt:P3962 ?g . OPTIONAL { ?item wdt:P1716 ?brand } OPTIONAL { ?item wdt:P123 ?pub } OPTIONAL { ?item wdt:P18 ?image } SERVICE wikibase:label { bd:serviceParam wikibase:language "it,en". } } LIMIT 1`;
-          const r = await wikidataQuery(q);
-          const b = r.ok ? r.data?.results?.bindings?.[0] : null;
-          if (!b || !b.itemLabel?.value) return null;
-          return genericResult('Wikidata', {
-            title: b.itemLabel.value,
-            brand: b.brandLabel?.value || '',
-            publisher: b.pubLabel?.value || '',
-            description: b.itemDescription?.value || ''
-          }, [b.image?.value]);
-        }
-      },
-      {
-        id: 'barcodemonster', name: 'Barcode Monster', wave: 1, priority: gp(50),
-        applies: (ctx) => !ctx.isBook,
-        run: async (ctx) => {
-          const r = await fetchJsonSafe(`https://barcode.monster/api/${encodeURIComponent(ctx.main)}`);
-          const d = r.ok ? r.data : null;
-          const title = d && (d.description || d.name || d.title);
-          if (!title) return null;
-          return genericResult('Barcode Monster', { title, brand: d.company || d.brand || '' }, [d.image_url || d.image]);
-        }
-      },
-
-      // ===================== WAVE 2: solo se manca ancora titolo o immagine (quota gratuita limitata) =====================
-      {
-        id: 'upcitemdb', name: 'UPCitemdb (gratuito)', wave: 2, priority: gp(30),
-        run: async (ctx) => {
-          const r = await fetchJsonSafe(`https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(ctx.main)}`);
-          if (!r.ok && r.status === 429) {
-            const res = makeResult('UPCitemdb', null, 0);
-            res.notes.push('Limite giornaliero gratuito UPCitemdb raggiunto.');
-            res.isLimitOnly = true;
-            return res;
-          }
-          const it = r.ok && Array.isArray(r.data?.items) ? r.data.items[0] : null;
-          if (!it) return null;
-          return genericResult('UPCitemdb', {
-            title: it.title, brand: it.brand, description: it.description, categoryText: it.category
-          }, it.images);
-        }
-      }
-    ];
-
-    /* ---------- Orchestrazione ---------- */
-    async function runLookupProviders(ctx, onProgress) {
-      const report = [];
-      let done = 0;
-      let total = 0;
-      const results = [];
-
-      const runWave = async (wave) => {
-        const list = LOOKUP_PROVIDERS.filter(p =>
-          p.wave === wave && (!p.applies || p.applies(ctx)) && (!p.requires || p.requires())
-        );
-        total += list.length;
-        const out = await Promise.all(list.map(async (p) => {
-          const t0 = performance.now();
-          let res = null;
-          let err = '';
-          try {
-            res = await withTimeout(p.run(ctx), 14000);
-          } catch (e) {
-            err = String((e && e.message) || e);
-          }
-          report.push({ fonte: p.name, trovato: !!res && !res.isLimitOnly, ms: Math.round(performance.now() - t0), errore: err });
-          done++;
-          if (onProgress) onProgress(done, total);
-          if (res) { res.prio = p.priority(ctx); res.pid = p.id; }
-          return res;
-        }));
-        out.filter(Boolean).forEach(r => results.push(r));
-      };
-
-      await runWave(1);
-
-      const hasTitle = results.some(r =>
-        (r.generic && r.generic.title) || (r.fields && (r.fields.titolo || r.fields.nome || r.fields.marca))
-      );
-      const hasImage = results.some(r => r.images && r.images.length);
-      if (!hasTitle || !hasImage) await runWave(2);
-
-      return { results, report };
-    }
-
-    function decideCategory(results, ctx) {
-      const score = {};
-      const add = (c, w) => { score[c] = (score[c] || 0) + w; };
-      results.forEach(r => { if (r.category) add(r.category, r.weight || 1); });
-      if (ctx.isBook) add('Fumetti', 3);
-      if (ctx.isPeriodical) add('Fumetti', 2);
-      let best = null;
-      Object.entries(score).forEach(([c, s]) => { if (!best || s > score[best]) best = c; });
-      return best || ((ctx.isBook || ctx.isPeriodical) ? 'Fumetti' : 'Giochi da tavolo');
-    }
-
-    function mergeLookupResults(results, ctx) {
-      const category = decideCategory(results, ctx);
-      const allowed = new Set((CATEGORY_SCHEMAS[category]?.fields || []).map(f => f.key));
-      const fields = { ean: ctx.code };
-      const images = [];
-      const notes = [...ctx.notes];
-      const contributing = [];
-
-      results.slice().sort((a, b) => a.prio - b.prio).forEach(r => {
-        if (r.category && r.category !== category) return;
-        let f = r.fields || {};
-        if (r.generic) f = { ...mapGenericToCategory(r.generic, category), ...f };
-        let used = false;
-        Object.entries(f).forEach(([k, v]) => {
-          if (allowed.has(k) && v && String(v).trim() && !fields[k]) { fields[k] = String(v).trim(); used = true; }
-        });
-        (r.images || []).forEach(u => { images.push({ url: u, source: r.source, provider: true }); used = true; });
-        if (used && !contributing.includes(r.source)) contributing.push(r.source);
-        (r.notes || []).forEach(n => { if (!notes.includes(n)) notes.push(n); });
-      });
-
-      if (category === 'Fumetti' && !fields.lingua && ctx.isbn13) {
-        const l = guessLangFromIsbn(ctx.isbn13);
-        if (l) { fields.lingua = l; }
-      }
-
-      // Copertine di riserva per gli ISBN (verificate dopo: scartate se troppo piccole)
-      if (category === 'Fumetti' && ctx.isbn13) {
-        const extra = [
-          { url: `https://covers.openlibrary.org/b/isbn/${ctx.isbn13}-L.jpg?default=false`, source: 'Open Library (copertina)' }
-        ];
-        if (ctx.isbn10) {
-          extra.push(
-            { url: `https://covers.openlibrary.org/b/isbn/${ctx.isbn10}-L.jpg?default=false`, source: 'Open Library (copertina)' },
-            { url: `https://m.media-amazon.com/images/P/${ctx.isbn10}.01.LZZZZZZZ.jpg`, source: 'Amazon (copertina)' }
-          );
-        }
-        extra.push({ url: `https://books.google.com/books/content?vid=ISBN${ctx.isbn13}&printsec=frontcover&img=1&zoom=1`, source: 'Google Books (copertina)' });
-        extra.forEach(e => images.push({ ...e, provider: false }));
-      }
-
-      const seen = new Set();
-      const uniqueImages = images.filter(i => (seen.has(i.url) ? false : (seen.add(i.url), true)));
-      return { category, fields, images: uniqueImages, notes, contributing };
-    }
-
-    async function resolveBestImage(candidates) {
-      const list = candidates.slice(0, 8);
-      if (!list.length) return null;
-      const attempt = async (cand) => {
-        try {
-          const data = await withTimeout(compressImageSourceToDataUrl(cand.url, 900, 0.78, 100), 9000);
-          return { data, cand };
-        } catch (_) { /* provo tramite proxy con CORS abilitato */ }
-        const proxied = `https://wsrv.nl/?url=${encodeURIComponent(cand.url)}&w=900&output=jpg`;
-        const data = await withTimeout(compressImageSourceToDataUrl(proxied, 900, 0.78, 100), 12000);
-        return { data, cand };
-      };
-      const settled = await Promise.allSettled(list.map(attempt));
-      for (const s of settled) {
-        if (s.status === 'fulfilled') return s.value;
-      }
-      return null;
-    }
-
     async function lookupByEanCode(rawCode) {
       const cleanCode = String(rawCode || '').replace(/[^0-9A-Za-z]/g, '').trim();
       const statusEl = document.getElementById('api-lookup-status');
@@ -1886,53 +1445,342 @@
         return;
       }
 
-      const ctx = buildCodeContext(cleanCode);
-      statusEl.textContent = `Ricerca codice ${ctx.code} in corso sulle API...`;
+      statusEl.textContent = `Ricerca codice ${cleanCode} in corso sulle API...`;
 
-      const { results, report } = await runLookupProviders(ctx, (done, total) => {
-        statusEl.textContent = `Ricerca ${ctx.code}: ${done}/${total} fonti interrogate...`;
-      });
+      let foundCategory = null;
+      let foundFields = { ean: cleanCode };
+      let foundImage = '';
+      let sourcesUsed = [];
+      let notesFromApi = [];
 
-      const merged = mergeLookupResults(results, ctx);
-      const hasAnyDetail = Object.keys(merged.fields).some(k => k !== 'ean' && Boolean(merged.fields[k]));
+      const isBookPrefix = cleanCode.startsWith('978') || cleanCode.startsWith('979');
+      const isbn10 = isbn13ToIsbn10(cleanCode);
 
-      let finalImageData = '';
-      let imageSourceText = '';
-      if (merged.images.length) {
-        statusEl.textContent = 'Recupero immagine...';
-        const best = await resolveBestImage(merged.images);
-        if (best) {
-          finalImageData = best.data;
-          imageSourceText = `Immagine da ${best.cand.source}`;
-        } else {
-          const raw = merged.images.find(i => i.provider && !i.url.includes('default=false'));
-          if (raw) { finalImageData = raw.url; imageSourceText = `Immagine da ${raw.source}`; }
+      // 1. Libreria: Google Books + Open Library (Search + Books bibkeys)
+      if (isBookPrefix) {
+        const gbQueries = [
+          `https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(cleanCode)}`,
+          isbn10 ? `https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(isbn10)}` : null,
+          `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(cleanCode)}`
+        ].filter(Boolean);
+
+        for (const gbUrl of gbQueries) {
+          const gbRes = await fetchJsonSafe(gbUrl);
+          if (gbRes.ok && gbRes.data && Array.isArray(gbRes.data.items) && gbRes.data.items.length > 0) {
+            const vol = gbRes.data.items[0].volumeInfo || {};
+            foundCategory = 'Libreria';
+            if (!sourcesUsed.includes('Google Books')) sourcesUsed.push('Google Books');
+            if (!foundFields.titolo && vol.title) {
+              foundFields.titolo = vol.subtitle ? `${vol.title} - ${vol.subtitle}` : vol.title;
+            }
+            if (!foundFields.autore && Array.isArray(vol.authors)) {
+              foundFields.autore = vol.authors.join(', ');
+            }
+            if (!foundFields.editore && vol.publisher) {
+              foundFields.editore = vol.publisher;
+            }
+            if (!foundFields.anno_pubblicazione && vol.publishedDate) {
+              foundFields.anno_pubblicazione = String(vol.publishedDate).slice(0, 4);
+            }
+            if (!foundFields.lingua && vol.language) {
+              const langUpper = String(vol.language).toUpperCase();
+              if (langUpper.startsWith('IT')) foundFields.lingua = 'ITA';
+              else if (langUpper.startsWith('EN')) foundFields.lingua = 'ENG';
+              else foundFields.lingua = langUpper;
+            }
+            if (!foundImage && vol.imageLinks) {
+              foundImage = (
+                vol.imageLinks.extraLarge ||
+                vol.imageLinks.large ||
+                vol.imageLinks.medium ||
+                vol.imageLinks.thumbnail ||
+                vol.imageLinks.smallThumbnail ||
+                ''
+              ).replace(/^http:\/\//i, 'https://');
+            }
+            if (foundFields.titolo && foundFields.autore) break;
+          }
+        }
+
+        const [olBooksRes, olSearchRes] = await Promise.all([
+          fetchJsonSafe(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(cleanCode)}&jscmd=data&format=json`),
+          fetchJsonSafe(`https://openlibrary.org/search.json?isbn=${encodeURIComponent(cleanCode)}&limit=1`)
+        ]);
+
+        if (olBooksRes.ok && olBooksRes.data && olBooksRes.data[`ISBN:${cleanCode}`]) {
+          const book = olBooksRes.data[`ISBN:${cleanCode}`];
+          foundCategory = 'Libreria';
+          if (!sourcesUsed.includes('Open Library')) sourcesUsed.push('Open Library');
+          if (!foundFields.titolo && book.title) foundFields.titolo = book.title;
+          if (!foundFields.autore && Array.isArray(book.authors)) {
+            foundFields.autore = book.authors.map(a => a.name).join(', ');
+          }
+          if (!foundFields.editore && Array.isArray(book.publishers) && book.publishers.length > 0) {
+            foundFields.editore = book.publishers[0].name || '';
+          }
+          if (!foundFields.anno_pubblicazione && book.publish_date) {
+            const matchYear = String(book.publish_date).match(/\d{4}/);
+            if (matchYear) foundFields.anno_pubblicazione = matchYear[0];
+          }
+          if (!foundImage && book.cover) {
+            foundImage = book.cover.large || book.cover.medium || book.cover.small || '';
+          }
+        }
+
+        if (olSearchRes.ok && olSearchRes.data && Array.isArray(olSearchRes.data.docs) && olSearchRes.data.docs.length > 0) {
+          const doc = olSearchRes.data.docs[0];
+          foundCategory = 'Libreria';
+          if (!sourcesUsed.includes('Open Library')) sourcesUsed.push('Open Library');
+          if (!foundFields.titolo && doc.title) foundFields.titolo = doc.title;
+          if (!foundFields.autore && Array.isArray(doc.author_name)) {
+            foundFields.autore = doc.author_name.join(', ');
+          }
+          if (!foundFields.editore && Array.isArray(doc.publisher) && doc.publisher.length > 0) {
+            foundFields.editore = doc.publisher[0];
+          }
+          if (!foundFields.anno_pubblicazione && doc.first_publish_year) {
+            foundFields.anno_pubblicazione = String(doc.first_publish_year);
+          }
+          if (!foundFields.lingua && Array.isArray(doc.language) && doc.language.length > 0) {
+            const l = String(doc.language[0]).toUpperCase();
+            if (l.startsWith('ITA') || l === 'IT') foundFields.lingua = 'ITA';
+            else if (l.startsWith('ENG') || l === 'EN') foundFields.lingua = 'ENG';
+          }
+          if (!foundImage && doc.cover_i) {
+            foundImage = `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`;
+          }
+        }
+
+        if (foundCategory === 'Libreria' && !foundImage) {
+          foundImage = `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(cleanCode)}-L.jpg?default=false`;
         }
       }
 
-      try {
-        window.__lastLookupReport = report;
-        console.table(report);
-      } catch (_) { /* console non disponibile */ }
+      // 2. Musica: MusicBrainz + Cover Art Archive & iTunes Search API (senza chiavi/token)
+      if (!foundCategory && !isBookPrefix) {
+        const mbHeaders = {
+          'Accept': 'application/json',
+          'User-Agent': 'LootDex/1.0 (https://github.com/lootdex)'
+        };
+        const [mbSearchRes, itunesRes] = await Promise.all([
+          fetchJsonSafe(`https://musicbrainz.org/ws/2/release/?query=barcode:${encodeURIComponent(cleanCode)}&fmt=json`, 8000, mbHeaders),
+          fetchJsonSafe(`https://itunes.apple.com/lookup?upc=${encodeURIComponent(cleanCode)}&entity=song`, 8000)
+        ]);
+
+        // 2a. MusicBrainz
+        if (mbSearchRes.ok && mbSearchRes.data && Array.isArray(mbSearchRes.data.releases) && mbSearchRes.data.releases.length > 0) {
+          const relSummary = mbSearchRes.data.releases[0];
+          foundCategory = 'Musica';
+          if (!sourcesUsed.includes('MusicBrainz')) sourcesUsed.push('MusicBrainz');
+
+          if (relSummary.title) foundFields.nome_album = relSummary.title;
+          if (Array.isArray(relSummary['artist-credit']) && relSummary['artist-credit'].length > 0) {
+            foundFields.artista = relSummary['artist-credit']
+              .map(ac => (ac.name || ac.artist?.name || '') + (ac.joinphrase || ''))
+              .join('')
+              .trim();
+          }
+          if (relSummary.date) {
+            const mYear = String(relSummary.date).match(/\d{4}/);
+            if (mYear) foundFields.anno = mYear[0];
+          }
+          if (Array.isArray(relSummary.media) && relSummary.media.length > 0) {
+            const formats = [...new Set(relSummary.media.map(m => m.format).filter(Boolean))];
+            if (formats.length > 0) foundFields.formato = formats.join(' / ');
+            const trackCountSum = relSummary.media.reduce((acc, m) => acc + (Number(m['track-count']) || 0), 0);
+            if (trackCountSum > 0) foundFields.nr_brani = String(trackCountSum);
+          }
+
+          if (relSummary.id) {
+            const mbDetailRes = await fetchJsonSafe(
+              `https://musicbrainz.org/ws/2/release/${encodeURIComponent(relSummary.id)}?inc=recordings+artist-credits+genres+tags&fmt=json`,
+              8000,
+              mbHeaders
+            );
+            if (mbDetailRes.ok && mbDetailRes.data) {
+              const det = mbDetailRes.data;
+              if (!foundFields.nome_album && det.title) foundFields.nome_album = det.title;
+              if (!foundFields.artista && Array.isArray(det['artist-credit'])) {
+                foundFields.artista = det['artist-credit']
+                  .map(ac => (ac.name || ac.artist?.name || '') + (ac.joinphrase || ''))
+                  .join('')
+                  .trim();
+              }
+              if (!foundFields.anno && det.date) {
+                const mYear = String(det.date).match(/\d{4}/);
+                if (mYear) foundFields.anno = mYear[0];
+              }
+              if (Array.isArray(det.genres) && det.genres.length > 0) {
+                foundFields.genere = det.genres[0].name || '';
+              } else if (Array.isArray(det.tags) && det.tags.length > 0) {
+                foundFields.genere = det.tags[0].name || '';
+              }
+              if (Array.isArray(det.media) && det.media.length > 0) {
+                let totalTracks = 0;
+                let totalDurationMs = 0;
+                const formats = [];
+                det.media.forEach((m) => {
+                  if (m.format && !formats.includes(m.format)) formats.push(m.format);
+                  if (Array.isArray(m.tracks)) {
+                    totalTracks += m.tracks.length;
+                    m.tracks.forEach((tr) => {
+                      const len = Number(tr.length) || Number(tr.recording?.length) || 0;
+                      if (len > 0) totalDurationMs += len;
+                    });
+                  } else if (m['track-count']) {
+                    totalTracks += Number(m['track-count']) || 0;
+                  }
+                });
+                if (!foundFields.formato && formats.length > 0) foundFields.formato = formats.join(' / ');
+                if (totalTracks > 0) foundFields.nr_brani = String(totalTracks);
+                if (totalDurationMs > 0) foundFields.durata = formatDurationMs(totalDurationMs);
+              }
+            }
+            if (!foundImage) {
+              foundImage = `https://coverartarchive.org/release/${encodeURIComponent(relSummary.id)}/front-500`;
+            }
+          }
+        }
+
+        // 2b. iTunes Search API (integra o fornisce i dati mancanti)
+        if (itunesRes.ok && itunesRes.data && Array.isArray(itunesRes.data.results) && itunesRes.data.results.length > 0) {
+          const results = itunesRes.data.results;
+          const collectionInfo = results.find(r => r.wrapperType === 'collection') || results[0];
+          const tracks = results.filter(r => r.wrapperType === 'track');
+
+          if (collectionInfo && (collectionInfo.collectionName || tracks.length > 0)) {
+            foundCategory = 'Musica';
+            if (!sourcesUsed.includes('iTunes')) sourcesUsed.push('iTunes');
+
+            if (!foundFields.nome_album && collectionInfo.collectionName) {
+              foundFields.nome_album = collectionInfo.collectionName;
+            }
+            if (!foundFields.artista && collectionInfo.artistName) {
+              foundFields.artista = collectionInfo.artistName;
+            }
+            if (!foundFields.anno && collectionInfo.releaseDate) {
+              const mYear = String(collectionInfo.releaseDate).match(/\d{4}/);
+              if (mYear) foundFields.anno = mYear[0];
+            }
+            if (!foundFields.genere && collectionInfo.primaryGenreName) {
+              foundFields.genere = collectionInfo.primaryGenreName;
+            }
+            const trackCount = collectionInfo.trackCount || tracks.length;
+            if (!foundFields.nr_brani && trackCount > 0) {
+              foundFields.nr_brani = String(trackCount);
+            }
+            if (!foundFields.durata && tracks.length > 0) {
+              const sumMs = tracks.reduce((acc, t) => acc + (Number(t.trackTimeMillis) || 0), 0);
+              if (sumMs > 0) foundFields.durata = formatDurationMs(sumMs);
+            }
+            if (collectionInfo.artworkUrl100) {
+              const hiResCover = String(collectionInfo.artworkUrl100).replace(/100x100bb/i, '600x600bb');
+              if (!foundImage || foundImage.includes('coverartarchive.org')) {
+                foundImage = hiResCover;
+              }
+            }
+          }
+        }
+      }
+
+      // 3. Lattine: Open Food Facts
+      if (!foundCategory && !isBookPrefix) {
+        const offRes = await fetchJsonSafe(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleanCode)}.json`);
+        if (offRes.ok && offRes.data && offRes.data.status === 1 && offRes.data.product) {
+          const prod = offRes.data.product;
+          foundCategory = 'Lattine';
+          sourcesUsed.push('Open Food Facts');
+          foundFields.marca = prod.brands ? String(prod.brands).split(',')[0].trim() : '';
+          foundFields.gusto = prod.product_name_it || prod.product_name || prod.generic_name || '';
+          foundFields.capacita = prod.quantity || '';
+          if (prod.lang) {
+            const l = String(prod.lang).toUpperCase();
+            if (l.startsWith('IT')) foundFields.lingua = 'ITA';
+            else if (l.startsWith('EN')) foundFields.lingua = 'ENG';
+            else foundFields.lingua = l;
+          }
+          foundImage = prod.image_front_url || prod.image_url || '';
+        }
+      }
+
+      // 4. Giochi da tavolo & Funko Pop (e fallback Libreria): UPCitemdb
+      if (!foundCategory || (foundCategory === 'Libreria' && !foundFields.titolo)) {
+        const upcRes = await fetchJsonSafe(`https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(cleanCode)}`);
+        if (upcRes.ok && upcRes.data && Array.isArray(upcRes.data.items) && upcRes.data.items.length > 0) {
+          const item = upcRes.data.items[0];
+          const rawCat = String(item.category || '').toLowerCase();
+          const titleText = String(item.title || '');
+          const combinedText = (rawCat + ' ' + titleText).toLowerCase();
+
+          if (!sourcesUsed.includes('UPCitemdb')) sourcesUsed.push('UPCitemdb');
+
+          if (isBookPrefix || combinedText.includes('book') || combinedText.includes('comic') || combinedText.includes('manga') || combinedText.includes('fumett') || combinedText.includes('libr')) {
+            foundCategory = 'Libreria';
+            if (!foundFields.titolo) foundFields.titolo = titleText;
+            if (!foundFields.editore && item.brand) foundFields.editore = item.brand;
+          } else if (combinedText.includes('funko') || combinedText.includes('pop!')) {
+            foundCategory = 'Funko Pop';
+            foundFields.personaggio = titleText;
+            foundFields.serie = item.brand || '';
+            const popMatch = titleText.match(/#?\s*(\d{1,4})/);
+            if (popMatch) foundFields.numero_pop = '#' + popMatch[1].replace(/^#/, '');
+          } else {
+            foundCategory = 'Giochi da tavolo';
+            foundFields.nome = titleText;
+            foundFields.editore = item.brand || '';
+          }
+
+          if (!foundImage && Array.isArray(item.images) && item.images.length > 0) {
+            foundImage = String(item.images[0]).replace(/^http:\/\//i, 'https://');
+          }
+        } else if (!upcRes.ok && upcRes.status === 429) {
+          notesFromApi.push('Limite giornaliero gratuito UPCitemdb raggiunto.');
+        }
+      }
+
+      // Fallback Open Food Facts
+      if (!foundCategory) {
+        const offFallback = await fetchJsonSafe(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleanCode)}.json`);
+        if (offFallback.ok && offFallback.data && offFallback.data.status === 1 && offFallback.data.product) {
+          const prod = offFallback.data.product;
+          foundCategory = 'Lattine';
+          sourcesUsed.push('Open Food Facts');
+          foundFields.marca = prod.brands ? String(prod.brands).split(',')[0].trim() : '';
+          foundFields.gusto = prod.product_name_it || prod.product_name || prod.generic_name || '';
+          foundFields.capacita = prod.quantity || '';
+          foundImage = prod.image_front_url || prod.image_url || '';
+        }
+      }
+
+      let finalImageData = '';
+      let imageSourceText = '';
+      if (foundImage) {
+        try {
+          finalImageData = await compressImageSourceToDataUrl(foundImage, 900, 0.78);
+          imageSourceText = `Immagine ufficiale (${sourcesUsed.join(', ')})`;
+        } catch (_) {
+          if (!foundImage.includes('default=false')) {
+            finalImageData = foundImage;
+            imageSourceText = `Immagine ufficiale (${sourcesUsed.join(', ')})`;
+          }
+        }
+      }
 
       stopCameraScan();
       closeScannerModal();
 
-      const notes = merged.notes.slice();
-      const usefulCount = report.filter(r => r.trovato).length;
-      let summaryMessage;
-      if (hasAnyDetail) {
-        summaryMessage = `Dati trovati tramite ${merged.contributing.join(' + ') || 'API'} (categoria proposta: ${merged.category}). Fonti interrogate: ${report.length}, con risultato: ${usefulCount}.`;
-      } else {
-        summaryMessage = `Nessun dato trovato online per ${ctx.code} (fonti interrogate: ${report.length}). Compila o correggi a mano i campi.`;
-      }
+      const targetCategory = foundCategory || (isBookPrefix ? 'Libreria' : 'Giochi da tavolo');
+      const hasAnyDetail = Object.keys(foundFields).some(k => k !== 'ean' && Boolean(foundFields[k]));
+      const summaryMessage = hasAnyDetail
+        ? `Dati trovati tramite ${sourcesUsed.join(' + ')} (categoria proposta: ${targetCategory}).`
+        : `Nessun dato completo trovato online per ${cleanCode}. Compila o correggi a mano i campi.`;
 
       openPreviewWithPayload({
-        category: merged.category,
-        data: merged.fields,
+        category: targetCategory,
+        data: foundFields,
         imageData: finalImageData,
         imageSource: imageSourceText,
-        notes: notes.join(' '),
+        notes: notesFromApi.join(' '),
         apiSummary: summaryMessage
       });
     }
@@ -2043,6 +1891,19 @@
       document.getElementById('ean-input').value = '';
       document.getElementById('api-lookup-status').textContent = '';
       document.getElementById('camera-status').textContent = 'Tocca "Avvia camera" per scansionare oppure inserisci il codice.';
+
+      // Mostra il tasto rapido quadrato con foglia alla sinistra di "Inserisci manualmente..." solo se Joint è attiva
+      const quickJointBtn = document.getElementById('btn-quick-joint-add');
+      if (quickJointBtn) {
+        if (appState.joint?.enabled) {
+          quickJointBtn.classList.remove('hidden');
+          quickJointBtn.classList.add('flex');
+        } else {
+          quickJointBtn.classList.add('hidden');
+          quickJointBtn.classList.remove('flex');
+        }
+      }
+
       const modal = document.getElementById('scanner-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -2068,8 +1929,9 @@
     function openManualPreview() {
       stopCameraScan();
       closeScannerModal();
+      const firstStandardCat = getActiveWishlistCategories()[0] || 'Libreria';
       openPreviewWithPayload({
-        category: appState.blockOrder[0] || 'Fumetti',
+        category: firstStandardCat,
         data: {},
         imageData: '',
         imageSource: '',
@@ -2080,7 +1942,7 @@
 
     function openPreviewWithPayload(payload) {
       previewState = {
-        category: DEFAULT_CATEGORIES.includes(payload.category) ? payload.category : 'Fumetti',
+        category: DEFAULT_CATEGORIES.includes(payload.category) ? payload.category : 'Libreria',
         imageData: payload.imageData || '',
         imageSource: payload.imageSource || '',
         data: { ...(payload.data || {}) },
@@ -2090,8 +1952,10 @@
         apiSummary: payload.apiSummary || 'Verifica o modifica i campi prima di confermare'
       };
 
+      // Joint non compare mai nel selettore categorie dell'anteprima
+      const selectableCats = getActiveWishlistCategories();
       const catSelect = document.getElementById('preview-category');
-      catSelect.innerHTML = appState.blockOrder
+      catSelect.innerHTML = selectableCats
         .map(cat => `<option value="${escapeAttr(cat)}" ${cat === previewState.category ? 'selected' : ''}>${escapeHtml(cat)}</option>`)
         .join('');
 
@@ -2353,13 +2217,15 @@
         route = 'home';
       }
 
+      syncJointRollover(true);
+
       appState.homeSearchQuery = '';
       appState.filterQuery.collection = '';
       appState.filterQuery.wishlist = '';
 
       if (route === 'collection' || route === 'wishlist') {
         appState.collapsedBlocks[route] = createAllCollapsedMap();
-        if (options.expandOnlyCategory && DEFAULT_CATEGORIES.includes(options.expandOnlyCategory)) {
+        if (options.expandOnlyCategory && ALL_POSSIBLE_CATEGORIES.includes(options.expandOnlyCategory)) {
           appState.collapsedBlocks[route][options.expandOnlyCategory] = false;
         }
       }
@@ -2435,13 +2301,18 @@
     }
 
     function renderHomeView() {
+      syncJointRollover(true);
       const q = appState.homeSearchQuery.trim().toLowerCase();
+      // Joint non compare mai nella ricerca né nei filtri
       const searchResults = q
-        ? appState.collection.filter(item => matchesAnyField(item, q))
+        ? appState.collection.filter(item => item.category !== JOINT_CATEGORY && matchesAnyField(item, q))
         : [];
 
-      const totalCollectionQty = appState.collection.reduce((sum, item) => sum + (item.quantity || 1), 0);
+      const totalCollectionQty = appState.collection
+        .filter(item => item.category !== JOINT_CATEGORY)
+        .reduce((sum, item) => sum + (item.quantity || 1), 0);
       const totalWishlistCount = appState.wishlist.length;
+      const activeHomeCategories = getActiveCollectionCategories();
 
       return `
         <div class="space-y-6">
@@ -2545,8 +2416,10 @@
               Categorie attive
             </h2>
             <div class="grid grid-cols-2 gap-2.5">
-              ${appState.blockOrder.map((cat) => {
-                const countInCol = appState.collection.filter(i => i.category === cat).reduce((s, i) => s + (i.quantity || 1), 0);
+              ${activeHomeCategories.map((cat) => {
+                const countInCol = cat === JOINT_CATEGORY
+                  ? (appState.joint?.todayEntries?.length || 0)
+                  : appState.collection.filter(i => i.category === cat).reduce((s, i) => s + (i.quantity || 1), 0);
                 return `
                   <button
                     type="button"
@@ -2595,9 +2468,12 @@
      * -------------------------------------------------------------------------
      */
     function renderListView(listKey) {
+      syncJointRollover(true);
       const isCollection = listKey === 'collection';
       const title = isCollection ? 'Collezione' : 'Wishlist';
-      const sourceItems = isCollection ? appState.collection : appState.wishlist;
+      const sourceItems = isCollection
+        ? appState.collection.filter(i => i.category !== JOINT_CATEGORY)
+        : appState.wishlist;
       const query = appState.filterQuery[listKey].trim().toLowerCase();
       const sortMode = appState.sortBy[listKey];
       const viewMode = appState.viewMode[listKey];
@@ -2607,6 +2483,9 @@
         : [...sourceItems];
 
       const sorted = sortItems(filtered, sortMode);
+      const categoriesToRender = isCollection
+        ? getActiveCollectionCategories()
+        : getActiveWishlistCategories();
 
       return `
         <div class="space-y-4">
@@ -2704,7 +2583,104 @@
 
           <!-- Blocchi separati per categoria -->
           <div class="space-y-3.5">
-            ${appState.blockOrder.map((category) => {
+            ${categoriesToRender.map((category) => {
+              // Blocco speciale "Joint" (solo in Collezione quando attivato nelle Impostazioni; mai nei filtri/ricerca)
+              if (isCollection && category === JOINT_CATEGORY) {
+                const isJointCollapsed = query
+                  ? true
+                  : !!appState.collapsedBlocks.collection?.[JOINT_CATEGORY];
+                const dailyCount = appState.joint?.todayEntries?.length || 0;
+                const todayEntriesReversed = [...(appState.joint?.todayEntries || [])].reverse();
+
+                return `
+                  <section class="surface-elevated border rounded-3xl overflow-hidden">
+                    <button
+                      type="button"
+                      onclick="toggleCategoryBlock('collection', '${JOINT_CATEGORY}')"
+                      class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left transition"
+                      aria-expanded="${!isJointCollapsed}"
+                    >
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        ${getCategoryLogoSvg(JOINT_CATEGORY, 'w-5 h-5')}
+                        <h2 class="text-sm font-bold text-main truncate">Joint</h2>
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full badge-pill">
+                          ${dailyCount}
+                        </span>
+                      </div>
+                      <svg class="w-4 h-4 text-sub transition-transform duration-200 ${isJointCollapsed ? '-rotate-90' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M6 9l6 6 6-6" />
+                      </svg>
+                    </button>
+
+                    ${isJointCollapsed ? '' : `
+                      <div class="px-3.5 pb-4 space-y-3">
+                        <!-- Counter giornaliero cliccabile (si azzera alle 00:00) -->
+                        <button
+                          type="button"
+                          onclick="openJointAddModal()"
+                          class="w-full p-5 rounded-2xl surface-card border border-emerald-500/35 hover:border-emerald-400/60 text-center transition active:scale-[0.99] shadow-sm"
+                        >
+                          <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400 mb-1">
+                            Counter giornaliero · Tocca per aggiungere (+1)
+                          </div>
+                          <div class="text-4xl font-extrabold tracking-tight text-main">
+                            ${dailyCount}
+                          </div>
+                          <div class="text-[11px] text-dim mt-1">
+                            Si azzera ogni giorno alle 00:00
+                          </div>
+                        </button>
+
+                        <!-- Pulsante Statistiche -->
+                        <button
+                          type="button"
+                          onclick="openJointStatsModal()"
+                          class="w-full py-3 px-4 rounded-2xl surface-card border text-sm font-bold text-main flex items-center justify-center gap-2 transition active:scale-[0.99]"
+                        >
+                          <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="20" x2="18" y2="10" />
+                            <line x1="12" y1="20" x2="12" y2="4" />
+                            <line x1="6" y1="20" x2="6" y2="14" />
+                          </svg>
+                          <span>Statistiche</span>
+                        </button>
+
+                        <!-- Cronologia del giorno in corso -->
+                        <div class="surface-card border rounded-2xl p-3.5 space-y-2">
+                          <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-sub">
+                              Cronologia di oggi
+                            </span>
+                            <span class="text-[11px] text-dim">
+                              ${todayEntriesReversed.length} ${todayEntriesReversed.length === 1 ? 'voce' : 'voci'}
+                            </span>
+                          </div>
+
+                          ${todayEntriesReversed.length === 0 ? `
+                            <div class="py-4 text-center text-xs text-dim border border-dashed border-theme rounded-xl">
+                              Nessun joint registrato oggi
+                            </div>
+                          ` : `
+                            <div class="divide-y divide-white/5">
+                              ${todayEntriesReversed.map((entry) => {
+                                const gramsFormatted = entry.grams !== null && entry.grams !== undefined
+                                  ? `${String(entry.grams).replace('.', ',')}g`
+                                  : '—';
+                                return `
+                                  <div class="py-2 flex items-center justify-between text-xs">
+                                    <span class="font-semibold text-main">${escapeHtml(entry.time)} · ${escapeHtml(gramsFormatted)}</span>
+                                  </div>
+                                `;
+                              }).join('')}
+                            </div>
+                          `}
+                        </div>
+                      </div>
+                    `}
+                  </section>
+                `;
+              }
+
               const catItems = sorted.filter(item => item.category === category);
               const isCollapsed = query
                 ? catItems.length === 0
@@ -2893,28 +2869,243 @@
 
     /**
      * =========================================================================
-     * SCHEDA DETTAGLI COMPLETI, MODIFICA COMPLETA, NOTE E ELIMINAZIONE
+     * MODALE AGGIUNTA JOINT, STATISTICHE E RESET CON DOPPIA CONFERMA
      * =========================================================================
      */
-    let activeDetailContext = {
-      itemId: null,
-      listKey: 'collection',
-      isEditing: false,
-      editDraft: null
-    };
+    function openJointAddModal() {
+      stopCameraScan();
+      closeScannerModal();
+      syncJointRollover(true);
 
-    function openDetailModal(itemId, listKey) {
-      const list = listKey === 'collection' ? appState.collection : appState.wishlist;
-      const found = list.find(i => i.id === itemId);
-      if (!found) return;
+      const iconContainer = document.getElementById('joint-add-modal-icon');
+      if (iconContainer) {
+        iconContainer.innerHTML = getCategoryLogoSvg(JOINT_CATEGORY, 'w-7 h-7');
+      }
+      const inputEl = document.getElementById('joint-grams-input');
+      if (inputEl) {
+        inputEl.value = '';
+      }
 
+      const modal = document.getElementById('joint-add-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (inputEl) {
+        setTimeout(() => inputEl.focus(), 100);
+      }
+    }
+
+    function closeJointAddModal() {
+      const modal = document.getElementById('joint-add-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmAddJoint() {
+      syncJointRollover(false);
+
+      const inputEl = document.getElementById('joint-grams-input');
+      const rawStr = inputEl ? inputEl.value.trim().replace(',', '.') : '';
+      let parsedGrams = null;
+
+      if (rawStr !== '') {
+        const num = Number(rawStr);
+        if (isNaN(num) || num <= 0) {
+          showToast('Inserisci un valore in grammi valido oppure lascia vuoto');
+          return;
+        }
+        parsedGrams = Math.round(num * 1000) / 1000;
+      }
+
+      const now = new Date();
+      const todayKey = getLocalDateKey(now);
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      if (!appState.joint.firstDate) {
+        appState.joint.firstDate = todayKey;
+      }
+      appState.joint.todayDate = todayKey;
+      appState.joint.totalJoints = (appState.joint.totalJoints || 0) + 1;
+
+      if (parsedGrams !== null) {
+        appState.joint.totalGrams = Math.round(((appState.joint.totalGrams || 0) + parsedGrams) * 1000) / 1000;
+        appState.joint.jointsWithGramsCount = (appState.joint.jointsWithGramsCount || 0) + 1;
+      }
+
+      appState.joint.todayEntries.push({
+        time: timeStr,
+        grams: parsedGrams
+      });
+
+      saveState();
+      closeJointAddModal();
+
+      // Porta alla Collezione con il blocco Joint espanso
+      appState.homeSearchQuery = '';
+      appState.filterQuery.collection = '';
+      appState.collapsedBlocks.collection = createAllCollapsedMap();
+      appState.collapsedBlocks.collection[JOINT_CATEGORY] = false;
+      appState.currentRoute = 'collection';
+      updateBottomNavActive();
+      renderCurrentRoute();
+
+      showToast(
+        parsedGrams !== null
+          ? `Joint registrato (${String(parsedGrams).replace('.', ',')}g)`
+          : 'Joint registrato'
+      );
+    }
+
+    function computeJointStatistics() {
+      syncJointRollover(true);
+      const j = appState.joint || createDefaultJointState();
+      const now = new Date();
+      const yesterdayKey = getYesterdayDateKey(now);
+
+      const totalJoints = j.totalJoints || 0;
+      const yesterdayJoints = j.yesterdayDate === yesterdayKey ? (j.yesterdayCount || 0) : 0;
+
+      // Calcolo media joint al giorno includendo eventuali giorni a zero dal primo joint registrato ad oggi
+      let avgJointsPerDay = 0;
+      if (totalJoints > 0 && j.firstDate) {
+        const parts = j.firstDate.split('-').map(Number);
+        if (parts.length === 3 && !parts.some(isNaN)) {
+          const firstLocal = new Date(parts[0], parts[1] - 1, parts[2]);
+          const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          const diffDays = Math.floor((todayLocal.getTime() - firstLocal.getTime()) / (1000 * 60 * 60 * 24));
+          const elapsedDays = Math.max(1, diffDays + 1);
+          avgJointsPerDay = totalJoints / elapsedDays;
+        } else {
+          avgJointsPerDay = totalJoints;
+        }
+      }
+
+      const totalGrams = Math.round((j.totalGrams || 0) * 100) / 100;
+      const withGramsCount = j.jointsWithGramsCount || 0;
+      const avgGramsPerJoint = withGramsCount > 0 ? (j.totalGrams / withGramsCount) : 0;
+
+      return {
+        totalJoints,
+        yesterdayJoints,
+        avgJointsPerDay: avgJointsPerDay.toFixed(2).replace('.', ','),
+        totalGrams: totalGrams.toFixed(2).replace('.', ','),
+        avgGramsPerJoint: avgGramsPerJoint.toFixed(2).replace('.', ',')
+      };
+    }
+
+    function openJointStatsModal() {
+      renderJointStatsModalContent(false);
+      const modal = document.getElementById('joint-stats-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeJointStatsModal() {
+      const modal = document.getElementById('joint-stats-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderJointStatsModalContent(confirmResetStep = false) {
+      const contentEl = document.getElementById('joint-stats-modal-content');
+      if (!contentEl) return;
+
+      const stats = computeJointStatistics();
+
+      contentEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2.5">
+            ${getCategoryLogoSvg(JOINT_CATEGORY, 'w-6 h-6')}
+            <div>
+              <h2 class="text-lg font-extrabold text-main">Statistiche Joint</h2>
+              <p class="text-xs text-sub">Riepilogo storico permanente</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeJointStatsModal()" class="p-2 rounded-xl surface-card border text-sub hover:text-main" aria-label="Chiudi">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="surface-card border rounded-2xl px-4 py-1.5 mb-5 divide-y divide-white/10">
+          <div class="py-3 flex items-center justify-between gap-3">
+            <span class="text-xs text-sub">Joint totali</span>
+            <span class="text-sm font-extrabold text-main">${stats.totalJoints}</span>
+          </div>
+          <div class="py-3 flex items-center justify-between gap-3">
+            <span class="text-xs text-sub">Joint giorno precedente</span>
+            <span class="text-sm font-extrabold text-main">${stats.yesterdayJoints}</span>
+          </div>
+          <div class="py-3 flex items-center justify-between gap-3">
+            <span class="text-xs text-sub">Media joint al giorno</span>
+            <span class="text-sm font-extrabold text-main">${stats.avgJointsPerDay}</span>
+          </div>
+          <div class="py-3 flex items-center justify-between gap-3">
+            <span class="text-xs text-sub">Gr totali</span>
+            <span class="text-sm font-extrabold text-emerald-400">${stats.totalGrams} g</span>
+          </div>
+          <div class="py-3 flex items-center justify-between gap-3">
+            <span class="text-xs text-sub">Media gr per joint</span>
+            <span class="text-sm font-extrabold text-emerald-400">${stats.avgGramsPerJoint} g</span>
+          </div>
+        </div>
+
+        <!-- Reset forzato di tutte le statistiche con doppia conferma -->
+        <div class="pt-1">
+          ${!confirmResetStep ? `
+            <button
+              type="button"
+              onclick="renderJointStatsModalContent(true)"
+              class="w-full py-3 px-4 rounded-2xl border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold transition"
+            >
+              Resetta statistiche
+            </button>
+          ` : `
+            <div class="p-3.5 rounded-2xl border border-rose-500/50 bg-rose-500/15 space-y-3">
+              <p class="text-xs font-semibold text-rose-300 leading-relaxed">
+                Sei sicuro? Questa operazione cancellerà definitivamente tutte le statistiche, i grammi e il counter giornaliero Joint.
+              </p>
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onclick="renderJointStatsModalContent(false)"
+                  class="py-2.5 px-3 rounded-xl surface-card border text-xs font-semibold text-main"
+                >
+                  Annulla
+                </button>
+                <button
+                  type="button"
+                  onclick="executeForceResetJointStats()"
+                  class="py-2.5 px-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-extrabold transition"
+                >
+                  Conferma reset
+                </button>
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function executeForceResetJointStats() {
+      const keepEnabled = Boolean(appState.joint?.enabled);
+      const fresh = createDefaultJointState();
+      fresh.enabled = keepEnabled;
+      appState.joint = fresh;
+
+      saveState();
+      renderJointStatsModalContent(false);
+      renderCurrentRoute();
+      showToast('Statistiche Joint azzerate');
+    }
+
+    function openDetailModal(itemId, listKey = 'collection') {
       activeDetailContext = {
         itemId,
         listKey,
         isEditing: false,
         editDraft: null
       };
-
       renderDetailModal();
       const modal = document.getElementById('detail-modal');
       modal.classList.remove('hidden');
@@ -3257,6 +3448,9 @@
      * =========================================================================
      */
     function renderSettingsView() {
+      const jointEnabled = Boolean(appState.joint?.enabled);
+      const configurableBlocks = getActiveCollectionCategories();
+
       return `
         <div class="space-y-5">
           <header class="flex items-center justify-between gap-2">
@@ -3306,7 +3500,7 @@
               Ordine blocchi categorie
             </h2>
             <div class="space-y-2">
-              ${appState.blockOrder.map((cat, idx) => `
+              ${configurableBlocks.map((cat, idx) => `
                 <div class="p-3 rounded-2xl surface-card border flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2.5 min-w-0">
                     ${getCategoryLogoSvg(cat, 'w-5 h-5')}
@@ -3323,7 +3517,7 @@
                     <button
                       type="button"
                       onclick="moveCategoryBlock(${idx}, 1)"
-                      ${idx === appState.blockOrder.length - 1 ? 'disabled' : ''}
+                      ${idx === configurableBlocks.length - 1 ? 'disabled' : ''}
                       class="p-2 rounded-xl border surface-input text-xs font-bold disabled:opacity-30"
                       aria-label="Sposta giù ${escapeAttr(cat)}"
                     >↓</button>
@@ -3356,8 +3550,41 @@
             </div>
           </section>
 
+          <!-- 4. Attivazione categoria Joint (sotto Backup e trasferimento) -->
+          <section class="surface-elevated border rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-3">
+          <!-- 4. Attivazione Log Giornaliero (sotto Backup e trasferimento) -->
+          <div
+            onclick="toggleJointCategorySetting()"
+            class="w-full px-4 py-3.5 rounded-3xl surface-elevated border flex items-center justify-between gap-3 cursor-pointer transition select-none"
+          >
+            <span class="text-sm font-bold text-main">Log Giornaliero</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked="${jointEnabled}"
+              onclick="event.stopPropagation(); toggleJointCategorySetting();"
+              class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${jointEnabled ? 'bg-emerald-500' : 'bg-slate-600/50'}"
+              aria-label="Attiva o disattiva Log Giornaliero"
+            >
+              <span
+                class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow transition duration-200 ${jointEnabled ? 'translate-x-5' : 'translate-x-0'}"
+              ></span>
+            </button>
+          </div>
         </div>
       `;
+    }
+
+    function toggleJointCategorySetting() {
+      if (!appState.joint) {
+        appState.joint = createDefaultJointState();
+      }
+      appState.joint.enabled = !appState.joint.enabled;
+      syncJointCategoryInBlockOrder();
+      saveState();
+      renderCurrentRoute();
+      showToast(appState.joint.enabled ? 'Categoria Joint attivata' : 'Categoria Joint nascosta');
     }
 
     function changeTheme(themeId) {
@@ -3370,9 +3597,10 @@
     }
 
     function moveCategoryBlock(index, delta) {
+      const visibleOrder = getActiveCollectionCategories();
       const targetIdx = index + delta;
-      if (targetIdx < 0 || targetIdx >= appState.blockOrder.length) return;
-      const copy = [...appState.blockOrder];
+      if (targetIdx < 0 || targetIdx >= visibleOrder.length) return;
+      const copy = [...visibleOrder];
       const temp = copy[index];
       copy[index] = copy[targetIdx];
       copy[targetIdx] = temp;
@@ -3383,6 +3611,7 @@
 
     function exportCollectionJson() {
       try {
+        syncJointRollover(false);
         const exportObj = {
           app: 'LootDex',
           exportedAt: new Date().toISOString(),
@@ -3390,6 +3619,13 @@
           collection: appState.collection,
           wishlist: appState.wishlist
         };
+
+        // Include jointData solo se la funzione è attiva o se ci sono statistiche registrate
+        const hasJointHistory = (appState.joint?.totalJoints || 0) > 0 || (appState.joint?.todayEntries?.length || 0) > 0;
+        if (appState.joint?.enabled || hasJointHistory) {
+          exportObj.jointData = appState.joint;
+        }
+
         const jsonStr = JSON.stringify(exportObj, null, 2);
         const blob = new Blob([jsonStr], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -3430,16 +3666,22 @@
           );
           if (!confirmed) return;
 
+          const importedJoint = parsed.jointData ? normalizeJointState(parsed.jointData) : appState.joint;
+          appState.joint = importedJoint;
+
           if (Array.isArray(parsed.blockOrder)) {
-            const valid = parsed.blockOrder.filter(c => DEFAULT_CATEGORIES.includes(c));
+            const valid = parsed.blockOrder.filter(c => ALL_POSSIBLE_CATEGORIES.includes(c));
             DEFAULT_CATEGORIES.forEach(c => {
               if (!valid.includes(c)) valid.push(c);
             });
             appState.blockOrder = valid;
           }
+          syncJointCategoryInBlockOrder();
+
           appState.collection = Array.isArray(parsed.collection) ? parsed.collection : [];
           appState.wishlist = Array.isArray(parsed.wishlist) ? parsed.wishlist : [];
 
+          syncJointRollover(false);
           saveState();
           renderCurrentRoute();
           showToast('Backup importato con successo');
@@ -3549,6 +3791,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       generateIosHomeScreenIconPng();
       loadState();
+      scheduleMidnightRollover();
       updateBottomNavActive();
       renderCurrentRoute();
     });
