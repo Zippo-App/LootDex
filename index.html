@@ -339,20 +339,8 @@
           <p id="api-lookup-status" class="text-xs text-sub mt-2 min-h-[16px]"></p>
         </div>
 
-        <!-- Pulsante inserimento manuale senza codice a barre (+ tasto rapido Log Giornaliero se attivo) -->
-        <div id="scanner-manual-actions" class="flex items-stretch gap-2.5">
-          <button
-            type="button"
-            id="btn-quick-joint-add"
-            onclick="openJointAddModal()"
-            class="hidden aspect-square shrink-0 rounded-2xl surface-card border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 items-center justify-center transition active:scale-95"
-            title="Registra voce"
-            aria-label="Registra voce"
-          >
-            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 2c-.9 3.1-2.2 5.7-2.4 8.5-1.7-1.6-3.7-2.9-6.2-3.5 1.1 2.4 2.7 4.2 4.8 5.4-2.2-.1-4.3.4-6.2 1.5 2.1.9 4.3 1.2 6.5.9-1.3 1.1-2.4 2.5-3 4.2 1.9-.6 3.6-1.6 5-3v4.5h3v-4.5c1.4 1.4 3.1 2.4 5 3-.6-1.7-1.7-3.1-3-4.2 2.2.3 4.4 0 6.5-.9-1.9-1.1-4-1.6-6.2-1.5 2.1-1.2 3.7-3 4.8-5.4-2.5.6-4.5 1.9-6.2 3.5C14.2 7.7 12.9 5.1 12 2z" />
-            </svg>
-          </button>
+        <!-- Pulsante inserimento manuale senza codice a barre -->
+        <div id="scanner-manual-actions" class="flex items-stretch">
           <button
             type="button"
             onclick="openManualPreview()"
@@ -478,62 +466,6 @@
       </div>
     </div>
 
-    <!-- Modale 5: Aggiunta voce rapida Log Giornaliero (grammatura opzionale) -->
-    <div id="joint-add-modal" class="fixed inset-0 z-[55] hidden items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm p-0 sm:p-4">
-      <div class="surface-elevated border w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 safe-bottom shadow-2xl">
-        <div class="flex items-center justify-between mb-4">
-          <div class="flex items-center gap-2.5">
-            <span id="joint-add-modal-icon"></span>
-            <div>
-              <h3 class="text-base font-bold text-main">Nuova voce</h3>
-              <p class="text-xs text-sub">Inserisci i grammi oppure conferma senza quantità</p>
-            </div>
-          </div>
-          <button type="button" onclick="closeJointAddModal()" class="p-2 rounded-xl surface-card border text-sub hover:text-main" aria-label="Chiudi">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <form onsubmit="event.preventDefault(); confirmAddJoint();" class="space-y-4">
-          <div>
-            <label for="joint-grams-input" class="block text-xs font-semibold uppercase tracking-wider text-sub mb-1.5">
-              Grammatura (g) — opzionale
-            </label>
-            <input
-              type="text"
-              inputmode="decimal"
-              id="joint-grams-input"
-              placeholder="Es. 0.5"
-              class="w-full px-3.5 py-3 rounded-2xl border surface-input text-base font-semibold"
-            />
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5 pt-1">
-            <button
-              type="button"
-              onclick="closeJointAddModal()"
-              class="py-3 px-4 rounded-2xl surface-card border text-xs font-semibold text-sub"
-            >
-              Annulla
-            </button>
-            <button
-              type="submit"
-              class="py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition active:scale-98 shadow-md"
-            >
-              Conferma
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- Modale 6: Statistiche Log Giornaliero e Reset forzato -->
-    <div id="joint-stats-modal" class="fixed inset-0 z-[55] hidden items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm p-0 sm:p-4">
-      <div id="joint-stats-modal-content" class="surface-elevated border w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92dvh] overflow-y-auto p-5 safe-bottom shadow-2xl"></div>
-    </div>
-
     <!-- Toast di notifica -->
     <div id="toast" class="fixed top-12 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-all duration-300 px-4 py-2.5 rounded-2xl surface-elevated border text-xs font-semibold text-main shadow-xl max-w-[90vw] text-center"></div>
   </div>
@@ -554,8 +486,7 @@
       'Musica'
     ];
 
-    const JOINT_CATEGORY = 'Joint';
-    const ALL_POSSIBLE_CATEGORIES = [...DEFAULT_CATEGORIES, JOINT_CATEGORY];
+    const ALL_POSSIBLE_CATEGORIES = [...DEFAULT_CATEGORIES];
 
     // Esattamente 3 temi: "Scuro" (default), "Notte", "Chiaro"
     const APP_THEMES = [
@@ -641,32 +572,6 @@
       return map;
     }
 
-    function getLocalDateKey(dateObj = new Date()) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const d = String(dateObj.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
-    function getYesterdayDateKey(nowObj = new Date()) {
-      const yest = new Date(nowObj.getFullYear(), nowObj.getMonth(), nowObj.getDate() - 1);
-      return getLocalDateKey(yest);
-    }
-
-    function createDefaultJointState() {
-      return {
-        enabled: false,
-        firstDate: '',
-        totalJoints: 0,
-        totalGrams: 0,
-        jointsWithGramsCount: 0,
-        todayDate: getLocalDateKey(),
-        todayEntries: [], // Solo { time: 'HH:MM', grams: number | null } del giorno in corso
-        yesterdayDate: '',
-        yesterdayCount: 0
-      };
-    }
-
     // Stato globale
     let appState = {
       currentRoute: 'home',
@@ -691,8 +596,7 @@
       homeSearchQuery: '',
       highlightedItemId: null,
       collection: [],
-      wishlist: [],
-      joint: createDefaultJointState()
+      wishlist: []
     };
 
     // Stato finestra di anteprima
@@ -712,7 +616,6 @@
     let zxingReader = null;
     let barcodeDetectorInterval = null;
     let isScanningLocked = false;
-    let midnightRolloverTimer = null;
 
     // Stato modale dettagli completi
     let activeDetailContext = {
@@ -852,19 +755,6 @@
               <circle cx="12" cy="12" r="1" fill="#ec4899" />
             </svg>
           `;
-        case 'Joint':
-          return `
-            <svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M12 2.5c-.85 2.95-2.05 5.4-2.25 8.05-1.6-1.5-3.5-2.75-5.85-3.3 1.05 2.25 2.55 3.95 4.55 5.1-2.1-.1-4.05.4-5.85 1.4 2 .85 4.05 1.15 6.15.85-1.25 1.05-2.25 2.35-2.85 3.95 1.8-.55 3.4-1.5 4.75-2.85v4.3h2.7v-4.3c1.35 1.35 2.95 2.3 4.75 2.85-.6-1.6-1.6-2.9-2.85-3.95 2.1.3 4.15 0 6.15-.85-1.8-1-3.75-1.5-5.85-1.4 2-1.15 3.5-2.85 4.55-5.1-2.35.55-4.25 1.8-5.85 3.3-.2-2.65-1.4-5.1-2.25-8.05z"
-                fill="#10b981"
-                fill-opacity="0.26"
-                stroke="#10b981"
-                stroke-width="1.5"
-                stroke-linejoin="round"
-              />
-            </svg>
-          `;
         case 'Lattine':
         default:
           return `
@@ -878,124 +768,18 @@
       }
     }
 
-    /**
-     * =========================================================================
-     * GESTIONE STATO E ROLLOVER 00:00 PER IL MODULO LOG GIORNALIERO
-     * =========================================================================
-     */
-    function normalizeJointState(rawJoint) {
-      const base = createDefaultJointState();
-      if (!rawJoint || typeof rawJoint !== 'object') return base;
-
-      base.enabled = Boolean(rawJoint.enabled);
-      base.firstDate = typeof rawJoint.firstDate === 'string' ? rawJoint.firstDate : '';
-      base.totalJoints = Math.max(0, parseInt(rawJoint.totalJoints, 10) || 0);
-      base.totalGrams = Math.max(0, Number(rawJoint.totalGrams) || 0);
-      base.jointsWithGramsCount = Math.max(0, parseInt(rawJoint.jointsWithGramsCount, 10) || 0);
-      base.todayDate = typeof rawJoint.todayDate === 'string' ? rawJoint.todayDate : getLocalDateKey();
-      base.todayEntries = Array.isArray(rawJoint.todayEntries)
-        ? rawJoint.todayEntries
-            .filter(e => e && typeof e.time === 'string')
-            .map(e => ({
-              time: e.time,
-              grams: (e.grams !== null && e.grams !== undefined && !isNaN(Number(e.grams)) && Number(e.grams) > 0)
-                ? Math.round(Number(e.grams) * 1000) / 1000
-                : null
-            }))
-        : [];
-      base.yesterdayDate = typeof rawJoint.yesterdayDate === 'string' ? rawJoint.yesterdayDate : '';
-      base.yesterdayCount = Math.max(0, parseInt(rawJoint.yesterdayCount, 10) || 0);
-
-      return base;
-    }
-
-    function syncJointRollover(shouldPersist = false) {
-      if (!appState.joint) {
-        appState.joint = createDefaultJointState();
-      }
-      const now = new Date();
-      const todayKey = getLocalDateKey(now);
-      const yesterdayKey = getYesterdayDateKey(now);
-      let changed = false;
-
-      if (appState.joint.todayDate !== todayKey) {
-        if (appState.joint.todayDate === yesterdayKey) {
-          appState.joint.yesterdayDate = yesterdayKey;
-          appState.joint.yesterdayCount = appState.joint.todayEntries.length;
-        } else if (appState.joint.yesterdayDate !== yesterdayKey) {
-          appState.joint.yesterdayDate = '';
-          appState.joint.yesterdayCount = 0;
-        }
-        appState.joint.todayDate = todayKey;
-        appState.joint.todayEntries = [];
-        changed = true;
-      } else if (appState.joint.yesterdayDate && appState.joint.yesterdayDate !== yesterdayKey) {
-        appState.joint.yesterdayDate = '';
-        appState.joint.yesterdayCount = 0;
-        changed = true;
-      }
-
-      if (changed && shouldPersist) {
-        saveState();
-      }
-      return changed;
-    }
-
-    function scheduleMidnightRollover() {
-      if (midnightRolloverTimer) {
-        clearTimeout(midnightRolloverTimer);
-      }
-      const now = new Date();
-      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
-      const msUntilMidnight = Math.max(1000, nextMidnight.getTime() - now.getTime());
-
-      midnightRolloverTimer = setTimeout(() => {
-        const changed = syncJointRollover(true);
-        if (changed) {
-          renderCurrentRoute();
-          const statsModal = document.getElementById('joint-stats-modal');
-          if (statsModal && !statsModal.classList.contains('hidden')) {
-            renderJointStatsModalContent(false);
-          }
-        }
-        scheduleMidnightRollover();
-      }, msUntilMidnight);
-    }
-
-    function syncJointCategoryInBlockOrder() {
-      const enabled = Boolean(appState.joint?.enabled);
-      const cleanOrder = appState.blockOrder.filter(c => ALL_POSSIBLE_CATEGORIES.includes(c) && c !== JOINT_CATEGORY);
+    function getActiveCategories() {
+      const cleanOrder = appState.blockOrder.filter(c => DEFAULT_CATEGORIES.includes(c));
       DEFAULT_CATEGORIES.forEach(c => {
         if (!cleanOrder.includes(c)) cleanOrder.push(c);
       });
-
-      if (enabled) {
-        const currentIdx = appState.blockOrder.indexOf(JOINT_CATEGORY);
-        if (currentIdx !== -1) {
-          const preserved = appState.blockOrder.filter(c => ALL_POSSIBLE_CATEGORIES.includes(c));
-          DEFAULT_CATEGORIES.forEach(c => {
-            if (!preserved.includes(c)) preserved.push(c);
-          });
-          appState.blockOrder = preserved;
-        } else {
-          appState.blockOrder = [...cleanOrder, JOINT_CATEGORY];
-        }
-      } else {
-        appState.blockOrder = cleanOrder;
-      }
-    }
-
-    function getActiveCollectionCategories() {
-      return appState.blockOrder.filter(cat => cat !== JOINT_CATEGORY || Boolean(appState.joint?.enabled));
-    }
-
-    function getActiveWishlistCategories() {
-      return appState.blockOrder.filter(cat => cat !== JOINT_CATEGORY && DEFAULT_CATEGORIES.includes(cat));
+      appState.blockOrder = cleanOrder;
+      return cleanOrder;
     }
 
     /**
      * =========================================================================
-     * SALVATAGGIO LOCALE AUTOMATICO & RESET ALL'AVVIO
+     * SALVATAGGIO LOCALE AUTOMATICO
      * =========================================================================
      */
     function loadState() {
@@ -1003,20 +787,12 @@
         const rawStr = localStorage.getItem(STORAGE_KEY);
         const parsed = rawStr ? JSON.parse(rawStr) : null;
 
-        const jointNormalized = normalizeJointState(parsed?.joint);
-
         const validOrder = Array.isArray(parsed?.blockOrder)
-          ? parsed.blockOrder.filter(c => ALL_POSSIBLE_CATEGORIES.includes(c))
+          ? parsed.blockOrder.filter(c => DEFAULT_CATEGORIES.includes(c))
           : [];
         DEFAULT_CATEGORIES.forEach(c => {
           if (!validOrder.includes(c)) validOrder.push(c);
         });
-        if (jointNormalized.enabled) {
-          if (!validOrder.includes(JOINT_CATEGORY)) validOrder.push(JOINT_CATEGORY);
-        } else {
-          const jIdx = validOrder.indexOf(JOINT_CATEGORY);
-          if (jIdx !== -1) validOrder.splice(jIdx, 1);
-        }
 
         const savedTheme = APP_THEMES.some(t => t.id === parsed?.theme) ? parsed.theme : 'scuro';
 
@@ -1026,6 +802,13 @@
 
         const colView = ['list', 'grid'].includes(parsed?.viewMode?.collection) ? parsed.viewMode.collection : 'list';
         const wishView = ['list', 'grid'].includes(parsed?.viewMode?.wishlist) ? parsed.viewMode.wishlist : 'list';
+
+        const rawCollection = Array.isArray(parsed?.collection)
+          ? parsed.collection.filter(item => item && DEFAULT_CATEGORIES.includes(item.category))
+          : [];
+        const rawWishlist = Array.isArray(parsed?.wishlist)
+          ? parsed.wishlist.filter(item => item && DEFAULT_CATEGORIES.includes(item.category))
+          : [];
 
         appState = {
           currentRoute: 'home',
@@ -1049,12 +832,11 @@
           },
           homeSearchQuery: '',
           highlightedItemId: null,
-          collection: Array.isArray(parsed?.collection) ? parsed.collection : [],
-          wishlist: Array.isArray(parsed?.wishlist) ? parsed.wishlist : [],
-          joint: jointNormalized
+          collection: rawCollection,
+          wishlist: rawWishlist
         };
 
-        syncJointRollover(true);
+        saveState();
         applyTheme();
       } catch (err) {
         console.error('Errore lettura localStorage:', err);
@@ -1064,15 +846,13 @@
 
     function saveState() {
       try {
-        syncJointRollover(false);
         const payload = {
           theme: appState.theme,
-          blockOrder: appState.blockOrder,
+          blockOrder: getActiveCategories(),
           sortBy: appState.sortBy,
           viewMode: appState.viewMode,
           collection: appState.collection,
-          wishlist: appState.wishlist,
-          joint: appState.joint
+          wishlist: appState.wishlist
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         return true;
@@ -1881,17 +1661,6 @@
       document.getElementById('api-lookup-status').textContent = '';
       document.getElementById('camera-status').textContent = 'Tocca "Avvia camera" per scansionare oppure inserisci il codice.';
 
-      const quickJointBtn = document.getElementById('btn-quick-joint-add');
-      if (quickJointBtn) {
-        if (appState.joint?.enabled) {
-          quickJointBtn.classList.remove('hidden');
-          quickJointBtn.classList.add('flex');
-        } else {
-          quickJointBtn.classList.add('hidden');
-          quickJointBtn.classList.remove('flex');
-        }
-      }
-
       const modal = document.getElementById('scanner-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -1917,7 +1686,7 @@
     function openManualPreview() {
       stopCameraScan();
       closeScannerModal();
-      const firstStandardCat = getActiveWishlistCategories()[0] || 'Libreria';
+      const firstStandardCat = getActiveCategories()[0] || 'Libreria';
       openPreviewWithPayload({
         category: firstStandardCat,
         data: {},
@@ -1940,7 +1709,7 @@
         apiSummary: payload.apiSummary || 'Verifica o modifica i campi prima di confermare'
       };
 
-      const selectableCats = getActiveWishlistCategories();
+      const selectableCats = getActiveCategories();
       const catSelect = document.getElementById('preview-category');
       catSelect.innerHTML = selectableCats
         .map(cat => `<option value="${escapeAttr(cat)}" ${cat === previewState.category ? 'selected' : ''}>${escapeHtml(cat)}</option>`)
@@ -2204,15 +1973,13 @@
         route = 'home';
       }
 
-      syncJointRollover(true);
-
       appState.homeSearchQuery = '';
       appState.filterQuery.collection = '';
       appState.filterQuery.wishlist = '';
 
       if (route === 'collection' || route === 'wishlist') {
         appState.collapsedBlocks[route] = createAllCollapsedMap();
-        if (options.expandOnlyCategory && ALL_POSSIBLE_CATEGORIES.includes(options.expandOnlyCategory)) {
+        if (options.expandOnlyCategory && DEFAULT_CATEGORIES.includes(options.expandOnlyCategory)) {
           appState.collapsedBlocks[route][options.expandOnlyCategory] = false;
         }
       }
@@ -2288,17 +2055,15 @@
     }
 
     function renderHomeView() {
-      syncJointRollover(true);
       const q = appState.homeSearchQuery.trim().toLowerCase();
       const searchResults = q
-        ? appState.collection.filter(item => item.category !== JOINT_CATEGORY && matchesAnyField(item, q))
+        ? appState.collection.filter(item => matchesAnyField(item, q))
         : [];
 
       const totalCollectionQty = appState.collection
-        .filter(item => item.category !== JOINT_CATEGORY)
         .reduce((sum, item) => sum + (item.quantity || 1), 0);
       const totalWishlistCount = appState.wishlist.length;
-      const activeHomeCategories = getActiveCollectionCategories();
+      const activeHomeCategories = getActiveCategories();
 
       return `
         <div class="space-y-6">
@@ -2403,9 +2168,9 @@
             </h2>
             <div class="grid grid-cols-2 gap-2.5">
               ${activeHomeCategories.map((cat) => {
-                const countInCol = cat === JOINT_CATEGORY
-                  ? (appState.joint?.todayEntries?.length || 0)
-                  : appState.collection.filter(i => i.category === cat).reduce((s, i) => s + (i.quantity || 1), 0);
+                const countInCol = appState.collection
+                  .filter(i => i.category === cat)
+                  .reduce((s, i) => s + (i.quantity || 1), 0);
                 return `
                   <button
                     type="button"
@@ -2454,12 +2219,11 @@
      * -------------------------------------------------------------------------
      */
     function renderListView(listKey) {
-      syncJointRollover(true);
       const isCollection = listKey === 'collection';
       const title = isCollection ? 'Collezione' : 'Wishlist';
       const sourceItems = isCollection
-        ? appState.collection.filter(i => i.category !== JOINT_CATEGORY)
-        : appState.wishlist;
+        ? appState.collection.filter(i => DEFAULT_CATEGORIES.includes(i.category))
+        : appState.wishlist.filter(i => DEFAULT_CATEGORIES.includes(i.category));
       const query = appState.filterQuery[listKey].trim().toLowerCase();
       const sortMode = appState.sortBy[listKey];
       const viewMode = appState.viewMode[listKey];
@@ -2469,9 +2233,7 @@
         : [...sourceItems];
 
       const sorted = sortItems(filtered, sortMode);
-      const categoriesToRender = isCollection
-        ? getActiveCollectionCategories()
-        : getActiveWishlistCategories();
+      const categoriesToRender = getActiveCategories();
 
       return `
         <div class="space-y-4">
@@ -2570,102 +2332,6 @@
           <!-- Blocchi separati per categoria -->
           <div class="space-y-3.5">
             ${categoriesToRender.map((category) => {
-              if (isCollection && category === JOINT_CATEGORY) {
-                const isJointCollapsed = query
-                  ? true
-                  : !!appState.collapsedBlocks.collection?.[JOINT_CATEGORY];
-                const dailyCount = appState.joint?.todayEntries?.length || 0;
-                const todayEntriesReversed = [...(appState.joint?.todayEntries || [])].reverse();
-
-                return `
-                  <section class="surface-elevated border rounded-3xl overflow-hidden">
-                    <button
-                      type="button"
-                      onclick="toggleCategoryBlock('collection', '${JOINT_CATEGORY}')"
-                      class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left transition"
-                      aria-expanded="${!isJointCollapsed}"
-                    >
-                      <div class="flex items-center gap-2.5 min-w-0">
-                        ${getCategoryLogoSvg(JOINT_CATEGORY, 'w-5 h-5')}
-                        <h2 class="text-sm font-bold text-main truncate">Log Giornaliero</h2>
-                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full badge-pill">
-                          ${dailyCount}
-                        </span>
-                      </div>
-                      <svg class="w-4 h-4 text-sub transition-transform duration-200 ${isJointCollapsed ? '-rotate-90' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M6 9l6 6 6-6" />
-                      </svg>
-                    </button>
-
-                    ${isJointCollapsed ? '' : `
-                      <div class="px-3.5 pb-4 space-y-3">
-                        <!-- Counter giornaliero cliccabile (si azzera alle 00:00) -->
-                        <button
-                          type="button"
-                          onclick="openJointAddModal()"
-                          class="w-full p-5 rounded-2xl surface-card border border-emerald-500/35 hover:border-emerald-400/60 text-center transition active:scale-[0.99] shadow-sm"
-                        >
-                          <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400 mb-1">
-                            Counter giornaliero · Tocca per aggiungere (+1)
-                          </div>
-                          <div class="text-4xl font-extrabold tracking-tight text-main">
-                            ${dailyCount}
-                          </div>
-                          <div class="text-[11px] text-dim mt-1">
-                            Si azzera ogni giorno alle 00:00
-                          </div>
-                        </button>
-
-                        <!-- Pulsante Statistiche -->
-                        <button
-                          type="button"
-                          onclick="openJointStatsModal()"
-                          class="w-full py-3 px-4 rounded-2xl surface-card border text-sm font-bold text-main flex items-center justify-center gap-2 transition active:scale-[0.99]"
-                        >
-                          <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="18" y1="20" x2="18" y2="10" />
-                            <line x1="12" y1="20" x2="12" y2="4" />
-                            <line x1="6" y1="20" x2="6" y2="14" />
-                          </svg>
-                          <span>Statistiche</span>
-                        </button>
-
-                        <!-- Cronologia del giorno in corso -->
-                        <div class="surface-card border rounded-2xl p-3.5 space-y-2">
-                          <div class="flex items-center justify-between">
-                            <span class="text-xs font-semibold uppercase tracking-wider text-sub">
-                              Cronologia di oggi
-                            </span>
-                            <span class="text-[11px] text-dim">
-                              ${todayEntriesReversed.length} ${todayEntriesReversed.length === 1 ? 'voce' : 'voci'}
-                            </span>
-                          </div>
-
-                          ${todayEntriesReversed.length === 0 ? `
-                            <div class="py-4 text-center text-xs text-dim border border-dashed border-theme rounded-xl">
-                              Nessuna registrazione oggi
-                            </div>
-                          ` : `
-                            <div class="divide-y divide-white/5">
-                              ${todayEntriesReversed.map((entry) => {
-                                const gramsFormatted = entry.grams !== null && entry.grams !== undefined
-                                  ? `${String(entry.grams).replace('.', ',')}g`
-                                  : '—';
-                                return `
-                                  <div class="py-2 flex items-center justify-between text-xs">
-                                    <span class="font-semibold text-main">${escapeHtml(entry.time)} · ${escapeHtml(gramsFormatted)}</span>
-                                  </div>
-                                `;
-                              }).join('')}
-                            </div>
-                          `}
-                        </div>
-                      </div>
-                    `}
-                  </section>
-                `;
-              }
-
               const catItems = sorted.filter(item => item.category === category);
               const isCollapsed = query
                 ? catItems.length === 0
@@ -2854,234 +2520,9 @@
 
     /**
      * =========================================================================
-     * MODALE AGGIUNTA LOG GIORNALIERO, STATISTICHE E RESET CON DOPPIA CONFERMA
+     * MODALE DETTAGLI COMPLETI / MODIFICA / ELIMINAZIONE
      * =========================================================================
      */
-    function openJointAddModal() {
-      stopCameraScan();
-      closeScannerModal();
-      syncJointRollover(true);
-
-      const iconContainer = document.getElementById('joint-add-modal-icon');
-      if (iconContainer) {
-        iconContainer.innerHTML = getCategoryLogoSvg(JOINT_CATEGORY, 'w-7 h-7');
-      }
-      const inputEl = document.getElementById('joint-grams-input');
-      if (inputEl) {
-        inputEl.value = '';
-      }
-
-      const modal = document.getElementById('joint-add-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      if (inputEl) {
-        setTimeout(() => inputEl.focus(), 100);
-      }
-    }
-
-    function closeJointAddModal() {
-      const modal = document.getElementById('joint-add-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function confirmAddJoint() {
-      syncJointRollover(false);
-
-      const inputEl = document.getElementById('joint-grams-input');
-      const rawStr = inputEl ? inputEl.value.trim().replace(',', '.') : '';
-      let parsedGrams = null;
-
-      if (rawStr !== '') {
-        const num = Number(rawStr);
-        if (isNaN(num) || num <= 0) {
-          showToast('Inserisci un valore in grammi valido oppure lascia vuoto');
-          return;
-        }
-        parsedGrams = Math.round(num * 1000) / 1000;
-      }
-
-      const now = new Date();
-      const todayKey = getLocalDateKey(now);
-      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-
-      if (!appState.joint.firstDate) {
-        appState.joint.firstDate = todayKey;
-      }
-      appState.joint.todayDate = todayKey;
-      appState.joint.totalJoints = (appState.joint.totalJoints || 0) + 1;
-
-      if (parsedGrams !== null) {
-        appState.joint.totalGrams = Math.round(((appState.joint.totalGrams || 0) + parsedGrams) * 1000) / 1000;
-        appState.joint.jointsWithGramsCount = (appState.joint.jointsWithGramsCount || 0) + 1;
-      }
-
-      appState.joint.todayEntries.push({
-        time: timeStr,
-        grams: parsedGrams
-      });
-
-      saveState();
-      closeJointAddModal();
-
-      appState.homeSearchQuery = '';
-      appState.filterQuery.collection = '';
-      appState.collapsedBlocks.collection = createAllCollapsedMap();
-      appState.collapsedBlocks.collection[JOINT_CATEGORY] = false;
-      appState.currentRoute = 'collection';
-      updateBottomNavActive();
-      renderCurrentRoute();
-
-      showToast(
-        parsedGrams !== null
-          ? `Voce registrata (${String(parsedGrams).replace('.', ',')}g)`
-          : 'Voce registrata'
-      );
-    }
-
-    function computeJointStatistics() {
-      syncJointRollover(true);
-      const j = appState.joint || createDefaultJointState();
-      const now = new Date();
-      const yesterdayKey = getYesterdayDateKey(now);
-
-      const totalJoints = j.totalJoints || 0;
-      const yesterdayJoints = j.yesterdayDate === yesterdayKey ? (j.yesterdayCount || 0) : 0;
-
-      let avgJointsPerDay = 0;
-      if (totalJoints > 0 && j.firstDate) {
-        const parts = j.firstDate.split('-').map(Number);
-        if (parts.length === 3 && !parts.some(isNaN)) {
-          const firstLocal = new Date(parts[0], parts[1] - 1, parts[2]);
-          const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-          const diffDays = Math.floor((todayLocal.getTime() - firstLocal.getTime()) / (1000 * 60 * 60 * 24));
-          const elapsedDays = Math.max(1, diffDays + 1);
-          avgJointsPerDay = totalJoints / elapsedDays;
-        } else {
-          avgJointsPerDay = totalJoints;
-        }
-      }
-
-      const totalGrams = Math.round((j.totalGrams || 0) * 100) / 100;
-      const withGramsCount = j.jointsWithGramsCount || 0;
-      const avgGramsPerJoint = withGramsCount > 0 ? (j.totalGrams / withGramsCount) : 0;
-
-      return {
-        totalJoints,
-        yesterdayJoints,
-        avgJointsPerDay: avgJointsPerDay.toFixed(2).replace('.', ','),
-        totalGrams: totalGrams.toFixed(2).replace('.', ','),
-        avgGramsPerJoint: avgGramsPerJoint.toFixed(2).replace('.', ',')
-      };
-    }
-
-    function openJointStatsModal() {
-      renderJointStatsModalContent(false);
-      const modal = document.getElementById('joint-stats-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeJointStatsModal() {
-      const modal = document.getElementById('joint-stats-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function renderJointStatsModalContent(confirmResetStep = false) {
-      const contentEl = document.getElementById('joint-stats-modal-content');
-      if (!contentEl) return;
-
-      const stats = computeJointStatistics();
-
-      contentEl.innerHTML = `
-        <div class="flex items-center justify-between gap-2 mb-4">
-          <div class="flex items-center gap-2.5">
-            ${getCategoryLogoSvg(JOINT_CATEGORY, 'w-6 h-6')}
-            <div>
-              <h2 class="text-lg font-extrabold text-main">Statistiche</h2>
-              <p class="text-xs text-sub">Riepilogo storico permanente</p>
-            </div>
-          </div>
-          <button type="button" onclick="closeJointStatsModal()" class="p-2 rounded-xl surface-card border text-sub hover:text-main" aria-label="Chiudi">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <div class="surface-card border rounded-2xl px-4 py-1.5 mb-5 divide-y divide-white/10">
-          <div class="py-3 flex items-center justify-between gap-3">
-            <span class="text-xs text-sub">Joint totali</span>
-            <span class="text-sm font-extrabold text-main">${stats.totalJoints}</span>
-          </div>
-          <div class="py-3 flex items-center justify-between gap-3">
-            <span class="text-xs text-sub">Joint giorno precedente</span>
-            <span class="text-sm font-extrabold text-main">${stats.yesterdayJoints}</span>
-          </div>
-          <div class="py-3 flex items-center justify-between gap-3">
-            <span class="text-xs text-sub">Media joint al giorno</span>
-            <span class="text-sm font-extrabold text-main">${stats.avgJointsPerDay}</span>
-          </div>
-          <div class="py-3 flex items-center justify-between gap-3">
-            <span class="text-xs text-sub">Gr totali</span>
-            <span class="text-sm font-extrabold text-emerald-400">${stats.totalGrams} g</span>
-          </div>
-          <div class="py-3 flex items-center justify-between gap-3">
-            <span class="text-xs text-sub">Media gr per joint</span>
-            <span class="text-sm font-extrabold text-emerald-400">${stats.avgGramsPerJoint} g</span>
-          </div>
-        </div>
-
-        <!-- Reset forzato di tutte le statistiche con doppia conferma -->
-        <div class="pt-1">
-          ${!confirmResetStep ? `
-            <button
-              type="button"
-              onclick="renderJointStatsModalContent(true)"
-              class="w-full py-3 px-4 rounded-2xl border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold transition"
-            >
-              Resetta statistiche
-            </button>
-          ` : `
-            <div class="p-3.5 rounded-2xl border border-rose-500/50 bg-rose-500/15 space-y-3">
-              <p class="text-xs font-semibold text-rose-300 leading-relaxed">
-                Sei sicuro? Questa operazione cancellerà definitivamente tutte le statistiche, i grammi e il counter giornaliero.
-              </p>
-              <div class="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onclick="renderJointStatsModalContent(false)"
-                  class="py-2.5 px-3 rounded-xl surface-card border text-xs font-semibold text-main"
-                >
-                  Annulla
-                </button>
-                <button
-                  type="button"
-                  onclick="executeForceResetJointStats()"
-                  class="py-2.5 px-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-extrabold transition"
-                >
-                  Conferma reset
-                </button>
-              </div>
-            </div>
-          `}
-        </div>
-      `;
-    }
-
-    function executeForceResetJointStats() {
-      const keepEnabled = Boolean(appState.joint?.enabled);
-      const fresh = createDefaultJointState();
-      fresh.enabled = keepEnabled;
-      appState.joint = fresh;
-
-      saveState();
-      renderJointStatsModalContent(false);
-      renderCurrentRoute();
-      showToast('Statistiche azzerate');
-    }
-
     function openDetailModal(itemId, listKey = 'collection') {
       activeDetailContext = {
         itemId,
@@ -3427,12 +2868,11 @@
 
     /**
      * =========================================================================
-     * VISTA 4: IMPOSTAZIONI (Tema Scuro/Notte/Chiaro, Ordine blocchi, Backup JSON, Log Giornaliero)
+     * VISTA 4: IMPOSTAZIONI (Tema Scuro/Notte/Chiaro, Ordine blocchi, Backup JSON)
      * =========================================================================
      */
     function renderSettingsView() {
-      const jointEnabled = Boolean(appState.joint?.enabled);
-      const configurableBlocks = getActiveCollectionCategories();
+      const configurableBlocks = getActiveCategories();
 
       return `
         <div class="space-y-5">
@@ -3487,7 +2927,7 @@
                 <div class="p-3 rounded-2xl surface-card border flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2.5 min-w-0">
                     ${getCategoryLogoSvg(cat, 'w-5 h-5')}
-                    <span class="text-sm font-semibold text-main truncate">${escapeHtml(cat === JOINT_CATEGORY ? 'Log Giornaliero' : cat)}</span>
+                    <span class="text-sm font-semibold text-main truncate">${escapeHtml(cat)}</span>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
                     <button
@@ -3532,39 +2972,8 @@
               </label>
             </div>
           </section>
-
-          <!-- 4. Attivazione Log Giornaliero (Variante B - solo linea esterna, sotto Backup e trasferimento) -->
-          <div
-            onclick="toggleJointCategorySetting()"
-            class="w-full px-4 py-3.5 rounded-2xl border border-theme flex items-center justify-between gap-3 cursor-pointer transition select-none"
-          >
-            <span class="text-sm font-bold text-main">Log Giornaliero</span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked="${jointEnabled}"
-              onclick="event.stopPropagation(); toggleJointCategorySetting();"
-              class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${jointEnabled ? 'bg-emerald-500' : 'bg-slate-600/50'}"
-              aria-label="Attiva o disattiva Log Giornaliero"
-            >
-              <span
-                class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow transition duration-200 ${jointEnabled ? 'translate-x-5' : 'translate-x-0'}"
-              ></span>
-            </button>
-          </div>
         </div>
       `;
-    }
-
-    function toggleJointCategorySetting() {
-      if (!appState.joint) {
-        appState.joint = createDefaultJointState();
-      }
-      appState.joint.enabled = !appState.joint.enabled;
-      syncJointCategoryInBlockOrder();
-      saveState();
-      renderCurrentRoute();
-      showToast(appState.joint.enabled ? 'Log Giornaliero attivato' : 'Log Giornaliero nascosto');
     }
 
     function changeTheme(themeId) {
@@ -3577,7 +2986,7 @@
     }
 
     function moveCategoryBlock(index, delta) {
-      const visibleOrder = getActiveCollectionCategories();
+      const visibleOrder = getActiveCategories();
       const targetIdx = index + delta;
       if (targetIdx < 0 || targetIdx >= visibleOrder.length) return;
       const copy = [...visibleOrder];
@@ -3591,19 +3000,13 @@
 
     function exportCollectionJson() {
       try {
-        syncJointRollover(false);
         const exportObj = {
           app: 'LootDex',
           exportedAt: new Date().toISOString(),
-          blockOrder: appState.blockOrder,
-          collection: appState.collection,
-          wishlist: appState.wishlist
+          blockOrder: getActiveCategories(),
+          collection: appState.collection.filter(i => i && DEFAULT_CATEGORIES.includes(i.category)),
+          wishlist: appState.wishlist.filter(i => i && DEFAULT_CATEGORIES.includes(i.category))
         };
-
-        const hasJointHistory = (appState.joint?.totalJoints || 0) > 0 || (appState.joint?.todayEntries?.length || 0) > 0;
-        if (appState.joint?.enabled || hasJointHistory) {
-          exportObj.jointData = appState.joint;
-        }
 
         const jsonStr = JSON.stringify(exportObj, null, 2);
         const blob = new Blob([jsonStr], { type: 'application/json' });
@@ -3637,30 +3040,34 @@
             return;
           }
 
+          const cleanCollection = Array.isArray(parsed.collection)
+            ? parsed.collection.filter(i => i && DEFAULT_CATEGORIES.includes(i.category))
+            : [];
+          const cleanWishlist = Array.isArray(parsed.wishlist)
+            ? parsed.wishlist.filter(i => i && DEFAULT_CATEGORIES.includes(i.category))
+            : [];
+
           const confirmed = await showConfirmDialog(
             'Importa backup JSON',
-            `Vuoi importare ${Array.isArray(parsed.collection) ? parsed.collection.length : 0} oggetti in Collezione e ${Array.isArray(parsed.wishlist) ? parsed.wishlist.length : 0} in Wishlist? I dati attuali verranno sostituiti dal backup.`,
+            `Vuoi importare ${cleanCollection.length} oggetti in Collezione e ${cleanWishlist.length} in Wishlist? I dati attuali verranno sostituiti dal backup.`,
             'Importa',
             'Annulla'
           );
           if (!confirmed) return;
 
-          const importedJoint = parsed.jointData ? normalizeJointState(parsed.jointData) : appState.joint;
-          appState.joint = importedJoint;
-
           if (Array.isArray(parsed.blockOrder)) {
-            const valid = parsed.blockOrder.filter(c => ALL_POSSIBLE_CATEGORIES.includes(c));
+            const valid = parsed.blockOrder.filter(c => DEFAULT_CATEGORIES.includes(c));
             DEFAULT_CATEGORIES.forEach(c => {
               if (!valid.includes(c)) valid.push(c);
             });
             appState.blockOrder = valid;
+          } else {
+            appState.blockOrder = [...DEFAULT_CATEGORIES];
           }
-          syncJointCategoryInBlockOrder();
 
-          appState.collection = Array.isArray(parsed.collection) ? parsed.collection : [];
-          appState.wishlist = Array.isArray(parsed.wishlist) ? parsed.wishlist : [];
+          appState.collection = cleanCollection;
+          appState.wishlist = cleanWishlist;
 
-          syncJointRollover(false);
           saveState();
           renderCurrentRoute();
           showToast('Backup importato con successo');
@@ -3770,7 +3177,6 @@
     window.addEventListener('DOMContentLoaded', () => {
       generateIosHomeScreenIconPng();
       loadState();
-      scheduleMidnightRollover();
       updateBottomNavActive();
       renderCurrentRoute();
     });
