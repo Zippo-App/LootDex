@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
   <title>LootDex</title>
 
   <!-- Configurazione Web App / iOS Home Screen -->
@@ -10,7 +11,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="LootDex" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <!-- Icona iOS / PWA su schermata Home (logo_icona.png senza scritta LootDex, convertita anche in PNG via Canvas) -->
+
+  <!-- Icona iOS / PWA su schermata Home (inquadratura + baule con codice a barre, convertita anche in PNG via Canvas) -->
   <link
     id="apple-touch-icon-link"
     rel="apple-touch-icon"
@@ -68,7 +70,6 @@
       --accent-soft: rgba(56, 189, 248, 0.15);
       --badge-bg: rgba(255, 255, 255, 0.08);
       --logo-stroke: #ffffff;
-      --logo-cut: #000000;
     }
 
     body[data-theme="notte"] {
@@ -88,7 +89,6 @@
       --accent-soft: rgba(96, 165, 250, 0.16);
       --badge-bg: rgba(255, 255, 255, 0.09);
       --logo-stroke: #f8fafc;
-      --logo-cut: #0b1120;
     }
 
     body[data-theme="chiaro"] {
@@ -108,7 +108,6 @@
       --accent-soft: rgba(2, 132, 199, 0.12);
       --badge-bg: rgba(15, 23, 42, 0.07);
       --logo-stroke: #0f172a;
-      --logo-cut: #f8fafc;
     }
 
     * {
@@ -340,15 +339,15 @@
           <p id="api-lookup-status" class="text-xs text-sub mt-2 min-h-[16px]"></p>
         </div>
 
-        <!-- Pulsante inserimento manuale senza codice a barre (+ tasto rapido Joint se attivo) -->
+        <!-- Pulsante inserimento manuale senza codice a barre (+ tasto rapido Log Giornaliero se attivo) -->
         <div id="scanner-manual-actions" class="flex items-stretch gap-2.5">
           <button
             type="button"
             id="btn-quick-joint-add"
             onclick="openJointAddModal()"
-            class="hidden aspect-square shrink-0 rounded-2xl surface-card border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 flex items-center justify-center transition active:scale-95"
-            title="Aggiungi Joint"
-            aria-label="Aggiungi Joint"
+            class="hidden aspect-square shrink-0 rounded-2xl surface-card border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 items-center justify-center transition active:scale-95"
+            title="Registra voce"
+            aria-label="Registra voce"
           >
             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 2c-.9 3.1-2.2 5.7-2.4 8.5-1.7-1.6-3.7-2.9-6.2-3.5 1.1 2.4 2.7 4.2 4.8 5.4-2.2-.1-4.3.4-6.2 1.5 2.1.9 4.3 1.2 6.5.9-1.3 1.1-2.4 2.5-3 4.2 1.9-.6 3.6-1.6 5-3v4.5h3v-4.5c1.4 1.4 3.1 2.4 5 3-.6-1.7-1.7-3.1-3-4.2 2.2.3 4.4 0 6.5-.9-1.9-1.1-4-1.6-6.2-1.5 2.1-1.2 3.7-3 4.8-5.4-2.5.6-4.5 1.9-6.2 3.5C14.2 7.7 12.9 5.1 12 2z" />
@@ -384,7 +383,7 @@
         </div>
 
         <form id="preview-form" onsubmit="event.preventDefault();" class="space-y-4">
-          <!-- Scritta rossa di avviso PRIMA di "Categoria *" se l'EAN è già presente -->
+          <!-- Avviso rosso se l'EAN è già presente -->
           <div id="preview-ean-duplicate-banner" class="hidden space-y-1"></div>
 
           <!-- Selezione Categoria -->
@@ -479,14 +478,14 @@
       </div>
     </div>
 
-    <!-- Modale 5: Aggiunta Joint (grammatura opzionale) -->
+    <!-- Modale 5: Aggiunta voce rapida Log Giornaliero (grammatura opzionale) -->
     <div id="joint-add-modal" class="fixed inset-0 z-[55] hidden items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm p-0 sm:p-4">
       <div class="surface-elevated border w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 safe-bottom shadow-2xl">
         <div class="flex items-center justify-between mb-4">
           <div class="flex items-center gap-2.5">
             <span id="joint-add-modal-icon"></span>
             <div>
-              <h3 class="text-base font-bold text-main">Registra Joint</h3>
+              <h3 class="text-base font-bold text-main">Nuova voce</h3>
               <p class="text-xs text-sub">Inserisci i grammi oppure conferma senza quantità</p>
             </div>
           </div>
@@ -530,7 +529,7 @@
       </div>
     </div>
 
-    <!-- Modale 6: Statistiche Joint e Reset forzato -->
+    <!-- Modale 6: Statistiche Log Giornaliero e Reset forzato -->
     <div id="joint-stats-modal" class="fixed inset-0 z-[55] hidden items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm p-0 sm:p-4">
       <div id="joint-stats-modal-content" class="surface-elevated border w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92dvh] overflow-y-auto p-5 safe-bottom shadow-2xl"></div>
     </div>
@@ -670,10 +669,9 @@
 
     // Stato globale
     let appState = {
-      currentRoute: 'home', // Parte sempre da 'home' all'avvio o riavvio
-      theme: 'scuro', // 'scuro' | 'notte' | 'chiaro'
+      currentRoute: 'home',
+      theme: 'scuro',
       blockOrder: [...DEFAULT_CATEGORIES],
-      // Di default tutti i blocchi sono compressi (true = compresso)
       collapsedBlocks: {
         collection: createAllCollapsedMap(),
         wishlist: createAllCollapsedMap()
@@ -683,7 +681,7 @@
         wishlist: 'recent_desc'
       },
       viewMode: {
-        collection: 'list', // 'list' | 'grid'
+        collection: 'list',
         wishlist: 'list'
       },
       filterQuery: {
@@ -699,7 +697,7 @@
 
     // Stato finestra di anteprima
     let previewState = {
-      category: 'Fumetti',
+      category: 'Libreria',
       imageData: '',
       imageSource: '',
       data: {},
@@ -747,122 +745,6 @@
       `;
     }
 
-    /**
-     * =========================================================================
-     * GESTIONE STATO E ROLLOVER 00:00 PER LA CATEGORIA "JOINT"
-     * =========================================================================
-     */
-    function normalizeJointState(rawJoint) {
-      const base = createDefaultJointState();
-      if (!rawJoint || typeof rawJoint !== 'object') return base;
-
-      base.enabled = Boolean(rawJoint.enabled);
-      base.firstDate = typeof rawJoint.firstDate === 'string' ? rawJoint.firstDate : '';
-      base.totalJoints = Math.max(0, parseInt(rawJoint.totalJoints, 10) || 0);
-      base.totalGrams = Math.max(0, Number(rawJoint.totalGrams) || 0);
-      base.jointsWithGramsCount = Math.max(0, parseInt(rawJoint.jointsWithGramsCount, 10) || 0);
-      base.todayDate = typeof rawJoint.todayDate === 'string' ? rawJoint.todayDate : getLocalDateKey();
-      base.todayEntries = Array.isArray(rawJoint.todayEntries)
-        ? rawJoint.todayEntries
-            .filter(e => e && typeof e.time === 'string')
-            .map(e => ({
-              time: e.time,
-              grams: (e.grams !== null && e.grams !== undefined && !isNaN(Number(e.grams)) && Number(e.grams) > 0)
-                ? Math.round(Number(e.grams) * 1000) / 1000
-                : null
-            }))
-        : [];
-      base.yesterdayDate = typeof rawJoint.yesterdayDate === 'string' ? rawJoint.yesterdayDate : '';
-      base.yesterdayCount = Math.max(0, parseInt(rawJoint.yesterdayCount, 10) || 0);
-
-      return base;
-    }
-
-    function syncJointRollover(shouldPersist = false) {
-      if (!appState.joint) {
-        appState.joint = createDefaultJointState();
-      }
-      const now = new Date();
-      const todayKey = getLocalDateKey(now);
-      const yesterdayKey = getYesterdayDateKey(now);
-      let changed = false;
-
-      // Se todayDate non corrisponde a oggi, sposta su yesterday solo se era ieri (entro 48h), altrimenti azzera
-      if (appState.joint.todayDate !== todayKey) {
-        if (appState.joint.todayDate === yesterdayKey) {
-          appState.joint.yesterdayDate = yesterdayKey;
-          appState.joint.yesterdayCount = appState.joint.todayEntries.length;
-        } else if (appState.joint.yesterdayDate !== yesterdayKey) {
-          appState.joint.yesterdayDate = '';
-          appState.joint.yesterdayCount = 0;
-        }
-        appState.joint.todayDate = todayKey;
-        appState.joint.todayEntries = [];
-        changed = true;
-      } else if (appState.joint.yesterdayDate && appState.joint.yesterdayDate !== yesterdayKey) {
-        appState.joint.yesterdayDate = '';
-        appState.joint.yesterdayCount = 0;
-        changed = true;
-      }
-
-      if (changed && shouldPersist) {
-        saveState();
-      }
-      return changed;
-    }
-
-    function scheduleMidnightRollover() {
-      if (midnightRolloverTimer) {
-        clearTimeout(midnightRolloverTimer);
-      }
-      const now = new Date();
-      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
-      const msUntilMidnight = Math.max(1000, nextMidnight.getTime() - now.getTime());
-
-      midnightRolloverTimer = setTimeout(() => {
-        const changed = syncJointRollover(true);
-        if (changed) {
-          renderCurrentRoute();
-          const statsModal = document.getElementById('joint-stats-modal');
-          if (statsModal && !statsModal.classList.contains('hidden')) {
-            renderJointStatsModalContent(false);
-          }
-        }
-        scheduleMidnightRollover();
-      }, msUntilMidnight);
-    }
-
-    function syncJointCategoryInBlockOrder() {
-      const enabled = Boolean(appState.joint?.enabled);
-      const cleanOrder = appState.blockOrder.filter(c => ALL_POSSIBLE_CATEGORIES.includes(c) && c !== JOINT_CATEGORY);
-      DEFAULT_CATEGORIES.forEach(c => {
-        if (!cleanOrder.includes(c)) cleanOrder.push(c);
-      });
-
-      if (enabled) {
-        const currentIdx = appState.blockOrder.indexOf(JOINT_CATEGORY);
-        if (currentIdx !== -1) {
-          const preserved = appState.blockOrder.filter(c => ALL_POSSIBLE_CATEGORIES.includes(c));
-          DEFAULT_CATEGORIES.forEach(c => {
-            if (!preserved.includes(c)) preserved.push(c);
-          });
-          appState.blockOrder = preserved;
-        } else {
-          appState.blockOrder = [...cleanOrder, JOINT_CATEGORY];
-        }
-      } else {
-        appState.blockOrder = cleanOrder;
-      }
-    }
-
-    function getActiveCollectionCategories() {
-      return appState.blockOrder.filter(cat => cat !== JOINT_CATEGORY || Boolean(appState.joint?.enabled));
-    }
-
-    function getActiveWishlistCategories() {
-      return appState.blockOrder.filter(cat => cat !== JOINT_CATEGORY && DEFAULT_CATEGORIES.includes(cat));
-    }
-
     function generateIosHomeScreenIconPng() {
       try {
         const size = 512;
@@ -872,7 +754,6 @@
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        // Sfondo quadrato nero puro (#000000) come in logo_icona.png
         ctx.fillStyle = '#000000';
         ctx.fillRect(0, 0, size, size);
 
@@ -882,16 +763,12 @@
         const m = 86;
         const len = 84;
         const th = 18;
-        // Alto-sinistra
         ctx.fillRect(m, m, len, th);
         ctx.fillRect(m, m, th, len);
-        // Alto-destra
         ctx.fillRect(size - m - len, m, len, th);
         ctx.fillRect(size - m - th, m, th, len);
-        // Basso-sinistra
         ctx.fillRect(m, size - m - th, len, th);
         ctx.fillRect(m, size - m - len, th, len);
-        // Basso-destra
         ctx.fillRect(size - m - len, size - m - th, len, th);
         ctx.fillRect(size - m - th, size - m - len, th, len);
 
@@ -899,19 +776,19 @@
         ctx.fillRect(112.5, 225.5, 31, 6.5);
         ctx.fillRect(368.5, 225.5, 31, 6.5);
 
-        // Coperchio superiore baule con angoli superiori smussati
+        // Coperchio superiore baule
         const lidPath = new Path2D('M157 166 H355 A6 6 0 0 1 361 172 V223 H274 V205.5 H238 V223 H151 V172 A6 6 0 0 1 157 166 Z');
         ctx.fill(lidPath);
 
-        // Serratura centrale con foro chiave
+        // Serratura centrale
         ctx.fillRect(251, 217, 10, 8);
         ctx.fillRect(253.5, 225, 5, 13.5);
 
-        // Base inferiore baule con angoli inferiori smussati
+        // Base inferiore baule
         const basePath = new Path2D('M151 234.5 H238 V252 H274 V234.5 H361 V340 A6 6 0 0 1 355 346 H157 A6 6 0 0 1 151 340 Z');
         ctx.fill(basePath);
 
-        // 7 barre verticali codice a barre ritagliate in nero (#000000)
+        // 7 barre verticali codice a barre ritagliate in nero
         ctx.fillStyle = '#000000';
         const bars = [
           [169, 14.5],
@@ -1003,6 +880,121 @@
 
     /**
      * =========================================================================
+     * GESTIONE STATO E ROLLOVER 00:00 PER IL MODULO LOG GIORNALIERO
+     * =========================================================================
+     */
+    function normalizeJointState(rawJoint) {
+      const base = createDefaultJointState();
+      if (!rawJoint || typeof rawJoint !== 'object') return base;
+
+      base.enabled = Boolean(rawJoint.enabled);
+      base.firstDate = typeof rawJoint.firstDate === 'string' ? rawJoint.firstDate : '';
+      base.totalJoints = Math.max(0, parseInt(rawJoint.totalJoints, 10) || 0);
+      base.totalGrams = Math.max(0, Number(rawJoint.totalGrams) || 0);
+      base.jointsWithGramsCount = Math.max(0, parseInt(rawJoint.jointsWithGramsCount, 10) || 0);
+      base.todayDate = typeof rawJoint.todayDate === 'string' ? rawJoint.todayDate : getLocalDateKey();
+      base.todayEntries = Array.isArray(rawJoint.todayEntries)
+        ? rawJoint.todayEntries
+            .filter(e => e && typeof e.time === 'string')
+            .map(e => ({
+              time: e.time,
+              grams: (e.grams !== null && e.grams !== undefined && !isNaN(Number(e.grams)) && Number(e.grams) > 0)
+                ? Math.round(Number(e.grams) * 1000) / 1000
+                : null
+            }))
+        : [];
+      base.yesterdayDate = typeof rawJoint.yesterdayDate === 'string' ? rawJoint.yesterdayDate : '';
+      base.yesterdayCount = Math.max(0, parseInt(rawJoint.yesterdayCount, 10) || 0);
+
+      return base;
+    }
+
+    function syncJointRollover(shouldPersist = false) {
+      if (!appState.joint) {
+        appState.joint = createDefaultJointState();
+      }
+      const now = new Date();
+      const todayKey = getLocalDateKey(now);
+      const yesterdayKey = getYesterdayDateKey(now);
+      let changed = false;
+
+      if (appState.joint.todayDate !== todayKey) {
+        if (appState.joint.todayDate === yesterdayKey) {
+          appState.joint.yesterdayDate = yesterdayKey;
+          appState.joint.yesterdayCount = appState.joint.todayEntries.length;
+        } else if (appState.joint.yesterdayDate !== yesterdayKey) {
+          appState.joint.yesterdayDate = '';
+          appState.joint.yesterdayCount = 0;
+        }
+        appState.joint.todayDate = todayKey;
+        appState.joint.todayEntries = [];
+        changed = true;
+      } else if (appState.joint.yesterdayDate && appState.joint.yesterdayDate !== yesterdayKey) {
+        appState.joint.yesterdayDate = '';
+        appState.joint.yesterdayCount = 0;
+        changed = true;
+      }
+
+      if (changed && shouldPersist) {
+        saveState();
+      }
+      return changed;
+    }
+
+    function scheduleMidnightRollover() {
+      if (midnightRolloverTimer) {
+        clearTimeout(midnightRolloverTimer);
+      }
+      const now = new Date();
+      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
+      const msUntilMidnight = Math.max(1000, nextMidnight.getTime() - now.getTime());
+
+      midnightRolloverTimer = setTimeout(() => {
+        const changed = syncJointRollover(true);
+        if (changed) {
+          renderCurrentRoute();
+          const statsModal = document.getElementById('joint-stats-modal');
+          if (statsModal && !statsModal.classList.contains('hidden')) {
+            renderJointStatsModalContent(false);
+          }
+        }
+        scheduleMidnightRollover();
+      }, msUntilMidnight);
+    }
+
+    function syncJointCategoryInBlockOrder() {
+      const enabled = Boolean(appState.joint?.enabled);
+      const cleanOrder = appState.blockOrder.filter(c => ALL_POSSIBLE_CATEGORIES.includes(c) && c !== JOINT_CATEGORY);
+      DEFAULT_CATEGORIES.forEach(c => {
+        if (!cleanOrder.includes(c)) cleanOrder.push(c);
+      });
+
+      if (enabled) {
+        const currentIdx = appState.blockOrder.indexOf(JOINT_CATEGORY);
+        if (currentIdx !== -1) {
+          const preserved = appState.blockOrder.filter(c => ALL_POSSIBLE_CATEGORIES.includes(c));
+          DEFAULT_CATEGORIES.forEach(c => {
+            if (!preserved.includes(c)) preserved.push(c);
+          });
+          appState.blockOrder = preserved;
+        } else {
+          appState.blockOrder = [...cleanOrder, JOINT_CATEGORY];
+        }
+      } else {
+        appState.blockOrder = cleanOrder;
+      }
+    }
+
+    function getActiveCollectionCategories() {
+      return appState.blockOrder.filter(cat => cat !== JOINT_CATEGORY || Boolean(appState.joint?.enabled));
+    }
+
+    function getActiveWishlistCategories() {
+      return appState.blockOrder.filter(cat => cat !== JOINT_CATEGORY && DEFAULT_CATEGORIES.includes(cat));
+    }
+
+    /**
+     * =========================================================================
      * SALVATAGGIO LOCALE AUTOMATICO & RESET ALL'AVVIO
      * =========================================================================
      */
@@ -1035,7 +1027,6 @@
         const colView = ['list', 'grid'].includes(parsed?.viewMode?.collection) ? parsed.viewMode.collection : 'list';
         const wishView = ['list', 'grid'].includes(parsed?.viewMode?.wishlist) ? parsed.viewMode.wishlist : 'list';
 
-        // All'avvio o riavvio apre sempre dalla Home Page con filtri e barra di ricerca resettati
         appState = {
           currentRoute: 'home',
           theme: savedTheme,
@@ -1387,7 +1378,7 @@
 
     /**
      * =========================================================================
-     * RICERCA API (FUMETTI, LATTINE, GIOCHI DA TAVOLO, FUNKO POP, MUSICA)
+     * RICERCA API (LIBRERIA, LATTINE, GIOCHI DA TAVOLO, FUNKO POP, MUSICA)
      * =========================================================================
      */
     async function fetchJsonSafe(url, timeoutMs = 8000, extraHeaders = null) {
@@ -1456,7 +1447,7 @@
       const isBookPrefix = cleanCode.startsWith('978') || cleanCode.startsWith('979');
       const isbn10 = isbn13ToIsbn10(cleanCode);
 
-      // 1. Libreria: Google Books + Open Library (Search + Books bibkeys)
+      // 1. Libreria: Google Books + Open Library
       if (isBookPrefix) {
         const gbQueries = [
           `https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(cleanCode)}`,
@@ -1556,7 +1547,7 @@
         }
       }
 
-      // 2. Musica: MusicBrainz + Cover Art Archive & iTunes Search API (senza chiavi/token)
+      // 2. Musica: MusicBrainz (+ Cover Art Archive) & iTunes Search API
       if (!foundCategory && !isBookPrefix) {
         const mbHeaders = {
           'Accept': 'application/json',
@@ -1567,7 +1558,6 @@
           fetchJsonSafe(`https://itunes.apple.com/lookup?upc=${encodeURIComponent(cleanCode)}&entity=song`, 8000)
         ]);
 
-        // 2a. MusicBrainz
         if (mbSearchRes.ok && mbSearchRes.data && Array.isArray(mbSearchRes.data.releases) && mbSearchRes.data.releases.length > 0) {
           const relSummary = mbSearchRes.data.releases[0];
           foundCategory = 'Musica';
@@ -1642,7 +1632,6 @@
           }
         }
 
-        // 2b. iTunes Search API (integra o fornisce i dati mancanti)
         if (itunesRes.ok && itunesRes.data && Array.isArray(itunesRes.data.results) && itunesRes.data.results.length > 0) {
           const results = itunesRes.data.results;
           const collectionInfo = results.find(r => r.wrapperType === 'collection') || results[0];
@@ -1892,7 +1881,6 @@
       document.getElementById('api-lookup-status').textContent = '';
       document.getElementById('camera-status').textContent = 'Tocca "Avvia camera" per scansionare oppure inserisci il codice.';
 
-      // Mostra il tasto rapido quadrato con foglia alla sinistra di "Inserisci manualmente..." solo se Joint è attiva
       const quickJointBtn = document.getElementById('btn-quick-joint-add');
       if (quickJointBtn) {
         if (appState.joint?.enabled) {
@@ -1952,7 +1940,6 @@
         apiSummary: payload.apiSummary || 'Verifica o modifica i campi prima di confermare'
       };
 
-      // Joint non compare mai nel selettore categorie dell'anteprima
       const selectableCats = getActiveWishlistCategories();
       const catSelect = document.getElementById('preview-category');
       catSelect.innerHTML = selectableCats
@@ -2303,7 +2290,6 @@
     function renderHomeView() {
       syncJointRollover(true);
       const q = appState.homeSearchQuery.trim().toLowerCase();
-      // Joint non compare mai nella ricerca né nei filtri
       const searchResults = q
         ? appState.collection.filter(item => item.category !== JOINT_CATEGORY && matchesAnyField(item, q))
         : [];
@@ -2316,7 +2302,7 @@
 
       return `
         <div class="space-y-6">
-          <!-- Header Home: Logo LootDex proporzionato a sinistra, scritta "LootDex" leggermente spostata a destra, Impostazioni a destra -->
+          <!-- Header Home -->
           <header class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-4 min-w-0">
               ${getLootDexChestLogoSvg('h-9 w-auto')}
@@ -2584,7 +2570,6 @@
           <!-- Blocchi separati per categoria -->
           <div class="space-y-3.5">
             ${categoriesToRender.map((category) => {
-              // Blocco speciale "Joint" (solo in Collezione quando attivato nelle Impostazioni; mai nei filtri/ricerca)
               if (isCollection && category === JOINT_CATEGORY) {
                 const isJointCollapsed = query
                   ? true
@@ -2602,7 +2587,7 @@
                     >
                       <div class="flex items-center gap-2.5 min-w-0">
                         ${getCategoryLogoSvg(JOINT_CATEGORY, 'w-5 h-5')}
-                        <h2 class="text-sm font-bold text-main truncate">Joint</h2>
+                        <h2 class="text-sm font-bold text-main truncate">Log Giornaliero</h2>
                         <span class="text-xs font-semibold px-2 py-0.5 rounded-full badge-pill">
                           ${dailyCount}
                         </span>
@@ -2658,7 +2643,7 @@
 
                           ${todayEntriesReversed.length === 0 ? `
                             <div class="py-4 text-center text-xs text-dim border border-dashed border-theme rounded-xl">
-                              Nessun joint registrato oggi
+                              Nessuna registrazione oggi
                             </div>
                           ` : `
                             <div class="divide-y divide-white/5">
@@ -2869,7 +2854,7 @@
 
     /**
      * =========================================================================
-     * MODALE AGGIUNTA JOINT, STATISTICHE E RESET CON DOPPIA CONFERMA
+     * MODALE AGGIUNTA LOG GIORNALIERO, STATISTICHE E RESET CON DOPPIA CONFERMA
      * =========================================================================
      */
     function openJointAddModal() {
@@ -2939,7 +2924,6 @@
       saveState();
       closeJointAddModal();
 
-      // Porta alla Collezione con il blocco Joint espanso
       appState.homeSearchQuery = '';
       appState.filterQuery.collection = '';
       appState.collapsedBlocks.collection = createAllCollapsedMap();
@@ -2950,8 +2934,8 @@
 
       showToast(
         parsedGrams !== null
-          ? `Joint registrato (${String(parsedGrams).replace('.', ',')}g)`
-          : 'Joint registrato'
+          ? `Voce registrata (${String(parsedGrams).replace('.', ',')}g)`
+          : 'Voce registrata'
       );
     }
 
@@ -2964,7 +2948,6 @@
       const totalJoints = j.totalJoints || 0;
       const yesterdayJoints = j.yesterdayDate === yesterdayKey ? (j.yesterdayCount || 0) : 0;
 
-      // Calcolo media joint al giorno includendo eventuali giorni a zero dal primo joint registrato ad oggi
       let avgJointsPerDay = 0;
       if (totalJoints > 0 && j.firstDate) {
         const parts = j.firstDate.split('-').map(Number);
@@ -3016,7 +2999,7 @@
           <div class="flex items-center gap-2.5">
             ${getCategoryLogoSvg(JOINT_CATEGORY, 'w-6 h-6')}
             <div>
-              <h2 class="text-lg font-extrabold text-main">Statistiche Joint</h2>
+              <h2 class="text-lg font-extrabold text-main">Statistiche</h2>
               <p class="text-xs text-sub">Riepilogo storico permanente</p>
             </div>
           </div>
@@ -3063,7 +3046,7 @@
           ` : `
             <div class="p-3.5 rounded-2xl border border-rose-500/50 bg-rose-500/15 space-y-3">
               <p class="text-xs font-semibold text-rose-300 leading-relaxed">
-                Sei sicuro? Questa operazione cancellerà definitivamente tutte le statistiche, i grammi e il counter giornaliero Joint.
+                Sei sicuro? Questa operazione cancellerà definitivamente tutte le statistiche, i grammi e il counter giornaliero.
               </p>
               <div class="grid grid-cols-2 gap-2">
                 <button
@@ -3096,7 +3079,7 @@
       saveState();
       renderJointStatsModalContent(false);
       renderCurrentRoute();
-      showToast('Statistiche Joint azzerate');
+      showToast('Statistiche azzerate');
     }
 
     function openDetailModal(itemId, listKey = 'collection') {
@@ -3444,7 +3427,7 @@
 
     /**
      * =========================================================================
-     * VISTA 4: IMPOSTAZIONI (Tema Scuro/Notte/Chiaro, Ordine blocchi, Backup JSON)
+     * VISTA 4: IMPOSTAZIONI (Tema Scuro/Notte/Chiaro, Ordine blocchi, Backup JSON, Log Giornaliero)
      * =========================================================================
      */
     function renderSettingsView() {
@@ -3504,7 +3487,7 @@
                 <div class="p-3 rounded-2xl surface-card border flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2.5 min-w-0">
                     ${getCategoryLogoSvg(cat, 'w-5 h-5')}
-                    <span class="text-sm font-semibold text-main truncate">${escapeHtml(cat)}</span>
+                    <span class="text-sm font-semibold text-main truncate">${escapeHtml(cat === JOINT_CATEGORY ? 'Log Giornaliero' : cat)}</span>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
                     <button
@@ -3550,13 +3533,10 @@
             </div>
           </section>
 
-          <!-- 4. Attivazione categoria Joint (sotto Backup e trasferimento) -->
-          <section class="surface-elevated border rounded-3xl p-4 space-y-3">
-            <div class="flex items-center justify-between gap-3">
-          <!-- 4. Attivazione Log Giornaliero (sotto Backup e trasferimento) -->
+          <!-- 4. Attivazione Log Giornaliero (Variante B - solo linea esterna, sotto Backup e trasferimento) -->
           <div
             onclick="toggleJointCategorySetting()"
-            class="w-full px-4 py-3.5 rounded-3xl surface-elevated border flex items-center justify-between gap-3 cursor-pointer transition select-none"
+            class="w-full px-4 py-3.5 rounded-2xl border border-theme flex items-center justify-between gap-3 cursor-pointer transition select-none"
           >
             <span class="text-sm font-bold text-main">Log Giornaliero</span>
             <button
@@ -3584,7 +3564,7 @@
       syncJointCategoryInBlockOrder();
       saveState();
       renderCurrentRoute();
-      showToast(appState.joint.enabled ? 'Categoria Joint attivata' : 'Categoria Joint nascosta');
+      showToast(appState.joint.enabled ? 'Log Giornaliero attivato' : 'Log Giornaliero nascosto');
     }
 
     function changeTheme(themeId) {
@@ -3620,7 +3600,6 @@
           wishlist: appState.wishlist
         };
 
-        // Include jointData solo se la funzione è attiva o se ci sono statistiche registrate
         const hasJointHistory = (appState.joint?.totalJoints || 0) > 0 || (appState.joint?.todayEntries?.length || 0) > 0;
         if (appState.joint?.enabled || hasJointHistory) {
           exportObj.jointData = appState.joint;
