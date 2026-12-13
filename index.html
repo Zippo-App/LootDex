@@ -480,7 +480,7 @@
 
     const DEFAULT_CATEGORIES = [
       'Libreria',
-      'Giochi da Tavolo',
+      'Giochi da tavolo',
       'Funko Pop',
       'Lattine',
       'Musica'
@@ -513,7 +513,7 @@
           { key: 'ean', label: 'EAN', main: false, type: 'text', placeholder: 'Codice EAN-13 / ISBN' }
         ]
       },
-      'Giochi da Tavolo': {
+      'Giochi da tavolo': {
         imageLabel: 'Immagine scatola',
         hasLanguage: true,
         fields: [
@@ -617,7 +617,7 @@
           },
           {
             id: 'demo_bg_1',
-            category: 'Giochi da Tavolo',
+            category: 'Giochi da tavolo',
             quantity: 1,
             imageData: 'https://placehold.co/300x420/7e22ce/f8fafc?text=Catan',
             notes: 'Tessere imbustate.',
@@ -635,7 +635,7 @@
           },
           {
             id: 'demo_bg_2',
-            category: 'Giochi da Tavolo',
+            category: 'Giochi da tavolo',
             quantity: 1,
             imageData: 'https://placehold.co/300x420/581c87/f8fafc?text=7+Wonders',
             notes: 'Edizione seconda edizione.',
@@ -899,7 +899,7 @@
               <path d="M13.7 9.5c1-.4 2.3-.5 3.8-.3M13.7 12.5c1-.4 2.3-.5 3.8-.3" stroke="#7dd3fc" stroke-width="1.4" stroke-linecap="round" />
             </svg>
           `;
-        case 'Giochi da Tavolo':
+        case 'Giochi da tavolo':
           return `
             <svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="#a855f7" fill-opacity="0.22" stroke="#a855f7" stroke-width="1.8" />
@@ -1158,7 +1158,7 @@
       switch (item.category) {
         case 'Libreria':
           return d.titolo || 'Volume senza titolo';
-        case 'Giochi da Tavolo':
+        case 'Giochi da tavolo':
           return d.nome || 'Gioco senza nome';
         case 'Funko Pop':
           return d.personaggio || 'Funko Pop senza personaggio';
@@ -1190,7 +1190,7 @@
             { label: 'Autore', value: d.autore || '—' },
             { label: 'Editore', value: d.editore || '—' }
           ];
-        case 'Giochi da Tavolo':
+        case 'Giochi da tavolo':
           return [
             { label: 'Giocatori', value: d.giocatori || '—' },
             { label: 'Durata', value: d.durata || '—' }
@@ -1343,7 +1343,7 @@
 
     /**
      * =========================================================================
-     * RICERCA API (LIBRERIA, LATTINE, Giochi da Tavolo, FUNKO POP, MUSICA)
+     * RICERCA API (LIBRERIA, LATTINE, GIOCHI DA TAVOLO, FUNKO POP, MUSICA)
      * =========================================================================
      */
     async function fetchJsonSafe(url, timeoutMs = 8000, extraHeaders = null) {
@@ -1657,7 +1657,7 @@
         }
       }
 
-      // 4. Giochi da Tavolo & Funko Pop (e fallback Libreria): UPCitemdb
+      // 4. Giochi da tavolo & Funko Pop (e fallback Libreria): UPCitemdb
       if (!foundCategory || (foundCategory === 'Libreria' && !foundFields.titolo)) {
         const upcRes = await fetchJsonSafe(`https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(cleanCode)}`);
         if (upcRes.ok && upcRes.data && Array.isArray(upcRes.data.items) && upcRes.data.items.length > 0) {
@@ -1679,7 +1679,7 @@
             const popMatch = titleText.match(/#?\s*(\d{1,4})/);
             if (popMatch) foundFields.numero_pop = '#' + popMatch[1].replace(/^#/, '');
           } else {
-            foundCategory = 'Giochi da Tavolo';
+            foundCategory = 'Giochi da tavolo';
             foundFields.nome = titleText;
             foundFields.editore = item.brand || '';
           }
@@ -1723,7 +1723,7 @@
       stopCameraScan();
       closeScannerModal();
 
-      const targetCategory = foundCategory || (isBookPrefix ? 'Libreria' : 'Giochi da Tavolo');
+      const targetCategory = foundCategory || (isBookPrefix ? 'Libreria' : 'Giochi da tavolo');
       const hasAnyDetail = Object.keys(foundFields).some(k => k !== 'ean' && Boolean(foundFields[k]));
       const summaryMessage = hasAnyDetail
         ? `Dati trovati tramite ${sourcesUsed.join(' + ')} (categoria proposta: ${targetCategory}).`
