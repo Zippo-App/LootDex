@@ -192,9 +192,9 @@
       color: var(--accent);
     }
 
-    /* Adattamento safe-area superiore e inferiore per ogni modello di iPhone */
+    /* Adattamento safe-area superiore e inferiore */
     .ios-safe-header-pad {
-      padding-top: calc(env(safe-area-inset-top, 20px) + 18px);
+      padding-top: calc(env(safe-area-inset-top, 16px) + 16px);
     }
 
     .safe-bottom {
@@ -572,6 +572,178 @@
       return map;
     }
 
+    // Dati dimostrativi precaricati al primo avvio (se localStorage è vuoto)
+    function createInitialDemoData() {
+      const baseTime = Date.now() - 86400000 * 5;
+      return {
+        collection: [
+          {
+            id: 'demo_lib_1',
+            category: 'Libreria',
+            quantity: 1,
+            imageData: 'https://placehold.co/300x420/0ea5e9/041019?text=Dylan+Dog+%231',
+            notes: 'Prima ristampa in ottime condizioni con spillatura integra.',
+            createdAt: baseTime + 1000,
+            updatedAt: baseTime + 1000,
+            data: {
+              titolo: "L'alba dei morti viventi (#1)",
+              autore: 'Tiziano Sclavi',
+              editore: 'Sergio Bonelli Editore',
+              anno_pubblicazione: '1986',
+              lingua: 'ITA',
+              formato_legatura: 'Brossurato',
+              serie: 'Dylan Dog',
+              ean: '9788800000014'
+            }
+          },
+          {
+            id: 'demo_lib_2',
+            category: 'Libreria',
+            quantity: 2,
+            imageData: 'https://placehold.co/300x420/1d4ed8/f8fafc?text=Dune+Deluxe',
+            notes: 'Una copia da lettura e una sigillata.',
+            createdAt: baseTime + 2000,
+            updatedAt: baseTime + 2000,
+            data: {
+              titolo: 'Dune — Edizione Illustrata',
+              autore: 'Frank Herbert',
+              editore: 'Fanucci Editore',
+              anno_pubblicazione: '2021',
+              lingua: 'ITA',
+              formato_legatura: 'Cartonato',
+              serie: 'Cronache di Arrakis',
+              ean: '9788834742063'
+            }
+          },
+          {
+            id: 'demo_bg_1',
+            category: 'Giochi da tavolo',
+            quantity: 1,
+            imageData: 'https://placehold.co/300x420/7e22ce/f8fafc?text=Catan',
+            notes: 'Tessere imbustate.',
+            createdAt: baseTime + 3000,
+            updatedAt: baseTime + 3000,
+            data: {
+              nome: 'Catan',
+              editore: 'Asmodee',
+              anno_pubblicazione: '1995',
+              lingua: 'ITA',
+              giocatori: '3-4',
+              durata: '60-90 min',
+              ean: '8005129100018'
+            }
+          },
+          {
+            id: 'demo_bg_2',
+            category: 'Giochi da tavolo',
+            quantity: 1,
+            imageData: 'https://placehold.co/300x420/581c87/f8fafc?text=7+Wonders',
+            notes: 'Edizione seconda edizione.',
+            createdAt: baseTime + 4000,
+            updatedAt: baseTime + 4000,
+            data: {
+              nome: '7 Wonders (2nd Ed.)',
+              editore: 'Repos Production',
+              anno_pubblicazione: '2020',
+              lingua: 'ITA',
+              giocatori: '3-7',
+              durata: '30 min',
+              ean: '3558380073409'
+            }
+          },
+          {
+            id: 'demo_pop_1',
+            category: 'Funko Pop',
+            quantity: 1,
+            imageData: 'https://placehold.co/300x420/d97706/09090b?text=POP!+%23412',
+            notes: 'Con protector rigido.',
+            createdAt: baseTime + 5000,
+            updatedAt: baseTime + 5000,
+            data: {
+              personaggio: 'Batman Classic',
+              anno: '2022',
+              numero_pop: '#412',
+              serie: 'DC Heroes',
+              edizione: 'Special Edition',
+              ean: '8896985984125'
+            }
+          },
+          {
+            id: 'demo_can_1',
+            category: 'Lattine',
+            quantity: 3,
+            imageData: 'https://placehold.co/300x420/059669/f8fafc?text=Latta+330ml',
+            notes: 'Lattine vuote dal fondo perfette.',
+            createdAt: baseTime + 6000,
+            updatedAt: baseTime + 6000,
+            data: {
+              marca: 'Chinotto Neri',
+              gusto: 'Agrumi & Spezie',
+              anno: '2024',
+              capacita: '330 ml',
+              lingua: 'ITA',
+              ean: '8001420003301'
+            }
+          },
+          {
+            id: 'demo_mus_1',
+            category: 'Musica',
+            quantity: 1,
+            imageData: 'https://placehold.co/300x420/db2777/f8fafc?text=Vinyl+LP',
+            notes: 'Stampa 180g con insert originale.',
+            createdAt: baseTime + 7000,
+            updatedAt: baseTime + 7000,
+            data: {
+              nome_album: 'The Dark Side of the Moon',
+              artista: 'Pink Floyd',
+              anno: '1973',
+              genere: 'Progressive Rock',
+              formato: 'Vinile LP',
+              nr_brani: '10',
+              durata: '42:50',
+              ean: '5099902987613'
+            }
+          }
+        ],
+        wishlist: [
+          {
+            id: 'demo_wish_1',
+            category: 'Libreria',
+            imageData: 'https://placehold.co/300x420/0284c7/f8fafc?text=Watchmen',
+            notes: 'Da cercare in edizione integrale.',
+            createdAt: baseTime + 8000,
+            updatedAt: baseTime + 8000,
+            data: {
+              titolo: 'Watchmen',
+              autore: 'Alan Moore & Dave Gibbons',
+              editore: 'panini Comics',
+              anno_pubblicazione: '1986',
+              lingua: 'ITA',
+              formato_legatura: 'Cartonato',
+              serie: 'DC Absolute',
+              ean: '9788891224447'
+            }
+          },
+          {
+            id: 'demo_wish_2',
+            category: 'Funko Pop',
+            imageData: 'https://placehold.co/300x420/b45309/f8fafc?text=POP!+%2301',
+            notes: 'Edizione vault.',
+            createdAt: baseTime + 9000,
+            updatedAt: baseTime + 9000,
+            data: {
+              personaggio: 'Freddy Funko',
+              anno: '2021',
+              numero_pop: '#01',
+              serie: 'Freddy Funko',
+              edizione: 'Metallic',
+              ean: '8896980000116'
+            }
+          }
+        ]
+      };
+    }
+
     // Stato globale
     let appState = {
       currentRoute: 'home',
@@ -779,12 +951,13 @@
 
     /**
      * =========================================================================
-     * SALVATAGGIO LOCALE AUTOMATICO
+     * SALVATAGGIO LOCALE AUTOMATICO (CON DATO INIZIALE SOLO SE NON ESISTE)
      * =========================================================================
      */
     function loadState() {
       try {
         const rawStr = localStorage.getItem(STORAGE_KEY);
+        const hasExistingStorage = Boolean(rawStr);
         const parsed = rawStr ? JSON.parse(rawStr) : null;
 
         const validOrder = Array.isArray(parsed?.blockOrder)
@@ -803,12 +976,21 @@
         const colView = ['list', 'grid'].includes(parsed?.viewMode?.collection) ? parsed.viewMode.collection : 'list';
         const wishView = ['list', 'grid'].includes(parsed?.viewMode?.wishlist) ? parsed.viewMode.wishlist : 'list';
 
-        const rawCollection = Array.isArray(parsed?.collection)
-          ? parsed.collection.filter(item => item && DEFAULT_CATEGORIES.includes(item.category))
-          : [];
-        const rawWishlist = Array.isArray(parsed?.wishlist)
-          ? parsed.wishlist.filter(item => item && DEFAULT_CATEGORIES.includes(item.category))
-          : [];
+        let rawCollection = [];
+        let rawWishlist = [];
+
+        if (hasExistingStorage && parsed) {
+          rawCollection = Array.isArray(parsed.collection)
+            ? parsed.collection.filter(item => item && DEFAULT_CATEGORIES.includes(item.category))
+            : [];
+          rawWishlist = Array.isArray(parsed.wishlist)
+            ? parsed.wishlist.filter(item => item && DEFAULT_CATEGORIES.includes(item.category))
+            : [];
+        } else {
+          const demo = createInitialDemoData();
+          rawCollection = demo.collection;
+          rawWishlist = demo.wishlist;
+        }
 
         appState = {
           currentRoute: 'home',
@@ -840,6 +1022,9 @@
         applyTheme();
       } catch (err) {
         console.error('Errore lettura localStorage:', err);
+        const demo = createInitialDemoData();
+        appState.collection = demo.collection;
+        appState.wishlist = demo.wishlist;
         applyTheme();
       }
     }
@@ -2216,6 +2401,7 @@
     /**
      * -------------------------------------------------------------------------
      * VISTA 2 & 3: COLLEZIONE E WISHLIST
+     * (Lista: 2 per riga · Griglia: 4 per riga compatta)
      * -------------------------------------------------------------------------
      */
     function renderListView(listKey) {
@@ -2292,14 +2478,14 @@
                   <option value="alpha_desc" ${sortMode === 'alpha_desc' ? 'selected' : ''}>Alfabetico (Z–A)</option>
                 </select>
 
-                <!-- Selettore Lista / Griglia -->
+                <!-- Selettore Lista (1 per riga) / Griglia (4 per riga compatta) -->
                 <div class="inline-flex rounded-xl border border-theme surface-input p-0.5" role="group" aria-label="Modalità visualizzazione">
                   <button
                     type="button"
                     onclick="onListViewModeChange('${listKey}', 'list')"
                     class="p-1.5 rounded-lg transition ${viewMode === 'list' ? 'accent-soft-bg' : 'text-sub'}"
-                    title="Vista Lista"
-                    aria-label="Vista Lista"
+                    title="Vista Lista (1 per riga)"
+                    aria-label="Vista Lista (1 per riga)"
                   >
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                       <line x1="8" y1="6" x2="21" y2="6" />
@@ -2314,8 +2500,8 @@
                     type="button"
                     onclick="onListViewModeChange('${listKey}', 'grid')"
                     class="p-1.5 rounded-lg transition ${viewMode === 'grid' ? 'accent-soft-bg' : 'text-sub'}"
-                    title="Vista Griglia"
-                    aria-label="Vista Griglia"
+                    title="Vista Griglia (4 per riga)"
+                    aria-label="Vista Griglia (4 per riga)"
                   >
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <rect x="3" y="3" width="7" height="7" rx="1.5" />
@@ -2362,14 +2548,14 @@
                   </button>
 
                   ${isCollapsed ? '' : `
-                    <div class="px-3.5 pb-3.5">
+                    <div class="px-3 pb-3.5">
                       ${catItems.length === 0 ? `
                         <div class="py-6 text-center text-xs text-dim border border-dashed border-theme rounded-2xl">
                           Nessun oggetto in ${escapeHtml(category)}
                         </div>
                       ` : (
                         viewMode === 'grid'
-                          ? `<div class="grid grid-cols-2 gap-2.5">${catItems.map(item => renderItemGridCard(item, listKey)).join('')}</div>`
+                          ? `<div class="grid grid-cols-4 gap-1.5">${catItems.map(item => renderItemGridCard(item, listKey)).join('')}</div>`
                           : `<div class="space-y-2.5">${catItems.map(item => renderItemListCard(item, listKey)).join('')}</div>`
                       )}
                     </div>
@@ -2396,6 +2582,7 @@
       return arr;
     }
 
+    /* Card Lista: 1 elemento a larghezza piena per riga */
     function renderItemListCard(item, listKey) {
       const isCollection = listKey === 'collection';
       const qty = item.quantity || 1;
@@ -2408,16 +2595,16 @@
         <article
           id="card-${escapeAttr(item.id)}"
           onclick="openDetailModal('${escapeAttr(item.id)}', '${listKey}')"
-          class="surface-card border rounded-2xl p-3 flex items-stretch gap-3 cursor-pointer transition active:scale-[0.99] ${isHighlighted ? 'item-highlight' : ''}"
+          class="surface-card border rounded-2xl p-3 flex items-stretch gap-3.5 min-w-0 cursor-pointer transition active:scale-[0.99] ${isHighlighted ? 'item-highlight' : ''}"
         >
-          <div class="relative w-20 h-24 rounded-xl overflow-hidden bg-black/40 border border-theme shrink-0 flex items-center justify-center">
+          <div class="relative w-20 h-28 rounded-xl overflow-hidden bg-black/40 border border-theme shrink-0 flex items-center justify-center">
             ${item.imageData
               ? `<img src="${item.imageData}" alt="${escapeAttr(headline)}" class="w-full h-full object-cover" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
-                 <div class="hidden text-[10px] text-dim text-center px-1">Img non disp.</div>`
-              : `<div class="text-[10px] text-dim text-center px-1">Nessuna img</div>`
+                 <div class="hidden text-[10px] text-dim text-center px-1.5 leading-tight">Img n/d</div>`
+              : `<div class="text-[10px] text-dim text-center px-1.5 leading-tight">Nessuna img</div>`
             }
             <div class="absolute top-1.5 left-1.5 p-1 rounded-lg bg-black/75 backdrop-blur-xs border border-white/10">
-              ${getCategoryLogoSvg(item.category, 'w-4 h-4')}
+              ${getCategoryLogoSvg(item.category, 'w-3.5 h-3.5')}
             </div>
           </div>
 
@@ -2433,9 +2620,9 @@
               ` : ''}
             </div>
 
-            <div class="space-y-0.5 mt-1.5">
+            <div class="space-y-1 mt-2">
               ${subDetails.map(sd => `
-                <div class="text-xs text-sub truncate">
+                <div class="text-xs text-sub truncate leading-snug">
                   <span class="text-dim">${escapeHtml(sd.label)}:</span>
                   <span class="font-medium text-main">${escapeHtml(sd.value)}</span>
                 </div>
@@ -2446,6 +2633,7 @@
       `;
     }
 
+    /* Card Griglia: 4 elementi compatti per riga */
     function renderItemGridCard(item, listKey) {
       const isCollection = listKey === 'collection';
       const qty = item.quantity || 1;
@@ -2457,25 +2645,25 @@
         <article
           id="card-${escapeAttr(item.id)}"
           onclick="openDetailModal('${escapeAttr(item.id)}', '${listKey}')"
-          class="surface-card border rounded-2xl overflow-hidden flex flex-col cursor-pointer transition active:scale-[0.98] ${isHighlighted ? 'item-highlight' : ''}"
+          class="surface-card border rounded-xl overflow-hidden flex flex-col min-w-0 cursor-pointer transition active:scale-[0.97] ${isHighlighted ? 'item-highlight' : ''}"
         >
           <div class="relative w-full aspect-[3/4] bg-black/40 border-b border-theme flex items-center justify-center overflow-hidden">
             ${item.imageData
               ? `<img src="${item.imageData}" alt="${escapeAttr(gridTitle)}" class="w-full h-full object-cover" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
-                 <div class="hidden text-[11px] text-dim text-center px-2">Img non disp.</div>`
-              : `<div class="text-[11px] text-dim text-center px-2">Nessuna immagine</div>`
+                 <div class="hidden text-[9px] text-dim text-center px-1 leading-tight">Img n/d</div>`
+              : `<div class="text-[9px] text-dim text-center px-1 leading-tight">No img</div>`
             }
-            <div class="absolute top-2 left-2 p-1.5 rounded-xl bg-black/75 backdrop-blur-xs border border-white/10">
-              ${getCategoryLogoSvg(item.category, 'w-4 h-4')}
+            <div class="absolute top-1 left-1 p-0.5 rounded-md bg-black/75 backdrop-blur-xs border border-white/10">
+              ${getCategoryLogoSvg(item.category, 'w-3 h-3')}
             </div>
             ${showQtyBadge ? `
-              <span class="absolute top-2 right-2 px-2 py-0.5 rounded-lg text-xs font-extrabold bg-black/80 text-sky-300 border border-sky-400/35">
+              <span class="absolute top-1 right-1 px-1 py-0.5 rounded-md text-[9px] font-extrabold leading-none bg-black/80 text-sky-300 border border-sky-400/35">
                 x${qty}
               </span>
             ` : ''}
           </div>
-          <div class="p-2.5">
-            <h3 class="text-xs font-bold text-main leading-snug line-clamp-2">
+          <div class="p-1.5">
+            <h3 class="text-[11px] font-semibold text-main leading-tight line-clamp-2">
               ${escapeHtml(gridTitle)}
             </h3>
           </div>
@@ -2972,8 +3160,45 @@
               </label>
             </div>
           </section>
+
+          <!-- Svuotamento Collezione e Wishlist (singola conferma) -->
+          <button
+            type="button"
+            onclick="clearCollectionAndWishlistWithSingleConfirm()"
+            class="w-full py-3.5 px-4 rounded-2xl border border-rose-500/45 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-bold transition active:scale-98"
+          >
+            Svuota Collezione e Wishlist
+          </button>
         </div>
       `;
+    }
+
+    // Gestisce lo svuotamento completo di Collezione e Wishlist con una singola conferma
+    async function clearCollectionAndWishlistWithSingleConfirm() {
+      const totalColQty = appState.collection.reduce((sum, item) => sum + (item.quantity || 1), 0);
+      const totalWishCount = appState.wishlist.length;
+
+      const confirmed = await showConfirmDialog(
+        'Svuota Collezione e Wishlist',
+        `Vuoi svuotare tutti gli elementi attuali (${totalColQty} pezzi in Collezione e ${totalWishCount} in Wishlist)? L'operazione non può essere annullata.`,
+        'Svuota tutto',
+        'Annulla',
+        true
+      );
+      if (!confirmed) return;
+
+      try {
+        appState.collection = [];
+        appState.wishlist = [];
+        appState.highlightedItemId = null;
+
+        saveState();
+        renderCurrentRoute();
+        showToast('Collezione e Wishlist svuotate');
+      } catch (err) {
+        console.error('Errore durante lo svuotamento di Collezione e Wishlist:', err);
+        showDialog('Errore svuotamento', 'Non è stato possibile completare lo svuotamento.');
+      }
     }
 
     function changeTheme(themeId) {
