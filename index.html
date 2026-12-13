@@ -854,7 +854,7 @@
      * COMPRESSIONE AUTOMATICA IMMAGINI
      * =========================================================================
      */
-    function compressImageSourceToDataUrl(source, maxDim = 900, quality = 0.78) {
+    function compressImageSourceToDataUrl(source, maxDim = 900, quality = 0.78, minSide = 0) {
       return new Promise((resolve, reject) => {
         const img = new Image();
         img.crossOrigin = 'anonymous';
@@ -864,6 +864,10 @@
             let height = img.height;
             if (!width || !height) {
               reject(new Error('Dimensioni immagine non valide'));
+              return;
+            }
+            if (minSide && Math.min(width, height) < minSide) {
+              reject(new Error('Immagine troppo piccola (placeholder)'));
               return;
             }
             if (width > maxDim || height > maxDim) {
@@ -1115,14 +1119,21 @@
 
     /**
      * =========================================================================
-     * RICERCA API (FUMETTI, LATTINE, GIOCHI DA TAVOLO, FUNKO POP)
+     * RICERCA API MULTI-SORGENTE (FUMETTI, GIOCHI DA TAVOLO, FUNKO POP, LATTINE)
      * =========================================================================
+     * Tutte le fonti pertinenti vengono interrogate IN PARALLELO, poi i risultati
+     * vengono uniti campo per campo in base alla priorità di ciascuna fonte.
+     * Una fonte che non risponde (rete, CORS, limite giornaliero) viene saltata
+     * senza bloccare le altre. Il report dell'ultima ricerca è in
+     * window.__lastLookupReport (e in console) per capire chi ha risposto.
      */
-    async function fetchJsonSafe(url, timeoutMs = 8000) {
+    const LOOKUP_TIMEOUT_MS = 8000;
+
+    async function fetchJsonSafe(url, timeoutMs = LOOKUP_TIMEOUT_MS, init = {}) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const res = await fetch(url, { signal: controller.signal });
+        const res = await fetch(url, { ...init, signal: controller.signal });
         clearTimeout(timer);
         if (!res.ok) return { ok: false, status: res.status, data: null };
         const data = await res.json();
@@ -1133,6 +1144,32 @@
       }
     }
 
+    async function fetchTextSafe(url, timeoutMs = LOOKUP_TIMEOUT_MS, init = {}) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { ...init, signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) return { ok: false, status: res.status, text: '' };
+        const text = await res.text();
+        return { ok: true, status: res.status, text };
+      } catch (err) {
+        clearTimeout(timer);
+        return { ok: false, status: 0, text: '', error: err };
+      }
+    }
+
+    function withTimeout(promise, ms) {
+      return new Promise((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error('timeout')), ms);
+        promise.then(
+          (v) => { clearTimeout(t); resolve(v); },
+          (e) => { clearTimeout(t); reject(e); }
+        );
+      });
+    }
+
+    /* ---------- Codici: validazione, conversioni, varianti ---------- */
     function isbn13ToIsbn10(isbn13) {
       const digits = String(isbn13 || '').replace(/[^0-9]/g, '');
       if (digits.length !== 13 || !digits.startsWith('978')) return null;
@@ -1146,6 +1183,700 @@
       return core + check;
     }
 
+    function isbn10Valid(s) {
+      if (!/^\d{9}[\dX]$/.test(s)) return false;
+      let sum = 0;
+      for (let i = 0; i < 10; i++) {
+        const v = s[i] === 'X' ? 10 : parseInt(s[i], 10);
+        sum += v * (10 - i);
+      }
+      return sum % 11 === 0;
+    }
+
+    function isbn10ToIsbn13(i10) {
+      const core = '978' + i10.slice(0, 9);
+      let sum = 0;
+      for (let i = 0; i < 12; i++) sum += parseInt(core[i], 10) * (i % 2 === 0 ? 1 : 3);
+      return core + String((10 - (sum % 10)) % 10);
+    }
+
+    // true/false = cifra di controllo GS1 valida o no; null = non verificabile
+    function gtinCheckValid(code) {
+      if (!/^\d+$/.test(code) || ![8, 12, 13, 14].includes(code.length)) return null;
+      const digits = code.split('').map(Number);
+      const check = digits.pop();
+      let sum = 0;
+      digits.reverse().forEach((d, i) => { sum += d * (i % 2 === 0 ? 3 : 1); });
+      return ((10 - (sum % 10)) % 10) === check;
+    }
+
+    function issnFromEan977(ean13) {
+      const d = ean13.slice(3, 10);
+      let sum = 0;
+      for (let i = 0; i < 7; i++) sum += parseInt(d[i], 10) * (8 - i);
+      const c = (11 - (sum % 11)) % 11;
+      return `${d.slice(0, 4)}-${d.slice(4)}${c === 10 ? 'X' : c}`;
+    }
+
+    function buildCodeContext(cleanCode) {
+      let code = String(cleanCode || '').toUpperCase();
+      const notes = [];
+
+      // ISBN-10 → ISBN-13
+      if (/^\d{9}[\dX]$/.test(code) && isbn10Valid(code)) {
+        code = isbn10ToIsbn13(code);
+      }
+
+      const variants = [];
+      const addVar = (v) => { if (v && !variants.includes(v)) variants.push(v); };
+      if (/^\d+$/.test(code)) {
+        if (code.length === 12) { addVar('0' + code); addVar(code); }
+        else if (code.length === 13) { addVar(code); if (code.startsWith('0')) addVar(code.slice(1)); }
+        else if (code.length === 14) { if (code.startsWith('0')) addVar(code.slice(1)); addVar(code); }
+        else addVar(code);
+      } else {
+        addVar(code);
+      }
+
+      const main = variants[0];
+      const isBook = /^97[89]\d{10}$/.test(main);
+      const isPeriodical = /^977\d{10}$/.test(main);
+      const isbn13 = isBook ? main : null;
+      const isbn10 = isBook ? isbn13ToIsbn10(main) : null;
+      const checkOk = gtinCheckValid(main);
+      if (checkOk === false) {
+        notes.push('Il codice non supera il controllo della cifra finale: potrebbe essere stato letto male.');
+      }
+
+      return {
+        code, main, variants, isBook, isPeriodical, isbn13, isbn10,
+        issn: isPeriodical ? issnFromEan977(main) : null,
+        checkOk, notes
+      };
+    }
+
+    /* ---------- Utilità di testo ---------- */
+    const LANG_MAP = {
+      it: 'ITA', ita: 'ITA', en: 'ENG', eng: 'ENG', fr: 'FRA', fre: 'FRA', fra: 'FRA',
+      de: 'DEU', ger: 'DEU', deu: 'DEU', es: 'SPA', spa: 'SPA', ja: 'JPN', jpn: 'JPN',
+      pt: 'POR', por: 'POR'
+    };
+    function normalizeLang(code) {
+      const k = String(code || '').toLowerCase().replace('/languages/', '').split(/[-_]/)[0].trim();
+      return LANG_MAP[k] || (k ? k.toUpperCase() : '');
+    }
+    function guessLangFromText(text) {
+      const t = String(text || '');
+      if (/\b(italiano|italian|edizione italiana|versione italiana|in italiano)\b/i.test(t)) return 'ITA';
+      if (/\b(english|inglese|english edition)\b/i.test(t)) return 'ENG';
+      return '';
+    }
+    function guessLangFromIsbn(isbn13) {
+      if (!isbn13) return '';
+      if (/^(97888|97912)/.test(isbn13)) return 'ITA';
+      if (/^(9780|9781)/.test(isbn13)) return 'ENG';
+      if (/^(9782|97910)/.test(isbn13)) return 'FRA';
+      if (/^9783/.test(isbn13)) return 'DEU';
+      if (/^9784/.test(isbn13)) return 'JPN';
+      if (/^(97884|97913)/.test(isbn13)) return 'SPA';
+      return '';
+    }
+    function httpsify(url) {
+      return String(url || '').replace(/^http:\/\//i, 'https://');
+    }
+    function extractYear(text) {
+      const m = String(text || '').match(/(?:©|\(c\)|copyright|anno|year|published|pubblicat[oa]|released?|uscita)\D{0,12}((?:19|20)\d{2})\b/i);
+      return m ? m[1] : '';
+    }
+    function parseImprint(s) {
+      const str = String(s || '');
+      const year = (str.match(/\b(1[5-9]\d{2}|20\d{2})\b/) || [])[1] || '';
+      let editore = '';
+      const m = str.match(/:\s*([^,;\[\]]+?)\s*(?:,|;|\[|$)/);
+      if (m) editore = m[1].trim();
+      return { editore, anno: year };
+    }
+    function cleanAuthorName(s) {
+      let t = String(s || '')
+        .replace(/<[^>]*>/g, '')
+        .replace(/\([^)]*\)/g, '')
+        .replace(/\[[^\]]*\]/g, '')
+        .replace(/\b\d{4}\s*-\s*(\d{4})?/g, '')
+        .replace(/\.\s*(Auteur|Illustrateur|Dessinateur|Sc[ée]nariste|Coloriste|Traducteur|[ÉE]diteur)[^.]*\.?$/i, '')
+        .replace(/[\s,.;]+$/g, '')
+        .trim();
+      const parts = t.split(',');
+      if (parts.length === 2 && parts[0].trim() && parts[1].trim()) {
+        t = `${parts[1].trim()} ${parts[0].trim()}`;
+      }
+      return t;
+    }
+    function buildFormatString(physicalFormat, dims) {
+      const fmtMap = {
+        'paperback': 'Brossurato', 'trade paperback': 'Brossurato', 'mass market paperback': 'Brossurato tascabile',
+        'hardcover': 'Cartonato', 'board book': 'Cartonato', 'comic': 'Fumetto'
+      };
+      const raw = String(physicalFormat || '').trim();
+      const f = fmtMap[raw.toLowerCase()] || raw;
+      let d = '';
+      const m = String(dims || '').match(/([\d.,]+)\s*x\s*([\d.,]+)(?:\s*x\s*[\d.,]+)?\s*(inches|inch|in|centimeters|centimetres|cm|millimeters|millimetres|mm)?/i);
+      if (m) {
+        let a = parseFloat(m[1].replace(',', '.'));
+        let b = parseFloat(m[2].replace(',', '.'));
+        const u = (m[3] || '').toLowerCase();
+        if (u.startsWith('in')) { a *= 2.54; b *= 2.54; }
+        else if (u.startsWith('mm') || u.startsWith('mill')) { a /= 10; b /= 10; }
+        if (a > 0 && b > 0) d = `${Math.round(Math.min(a, b))}x${Math.round(Math.max(a, b))} cm`;
+      }
+      return [f, d].filter(Boolean).join(' ');
+    }
+    function fillIfEmpty(target, src) {
+      Object.entries(src || {}).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && String(v).trim() && !target[k]) target[k] = String(v).trim();
+      });
+    }
+    function makeResult(source, category, weight) {
+      return { source, category: category || null, weight: weight || 0, fields: {}, generic: null, images: [], notes: [] };
+    }
+
+    /* ---------- Classificazione e mappatura prodotti generici ---------- */
+    function classifyText(text) {
+      const t = String(text || '').toLowerCase();
+      if (/funko|\bpop!|vinyl fig/.test(t)) return 'Funko Pop';
+      if (/board ?game|gioco da tavolo|giochi da tavolo|card game|gioco di carte|party game|tabletop|jeu de soci|brettspiel|juego de mesa|espansione per|expansion pack|dice game/.test(t)) return 'Giochi da tavolo';
+      if (/comic|fumett|manga|graphic novel|\bvolume\b|\balbo\b|\btpb\b|bonelli|star comics|panini comics|\bissue\b|paperback|hardcover|\bbook\b|\blibro\b/.test(t)) return 'Fumetti';
+      if (/beverage|soft drink|energy drink|bevanda|lattina|\bsoda\b|\bcola\b/.test(t)) return 'Lattine';
+      return null;
+    }
+
+    function cleanGameTitle(title, brand) {
+      let t = String(title || '').replace(/\s+/g, ' ').trim();
+      [
+        /\b(gioco da tavolo|giochi da tavolo|board ?game|gioco di carte|card game|party game|brettspiel|jeu de soci[eé]t[eé])\b/ig,
+        /\b(edizione italiana|versione italiana|italian edition|in italiano|italiano)\b/ig,
+        /\(\s*(ita|italiano|italian|eng|multi(?:lingua|lingual)?)\s*\)/ig
+      ].forEach(r => { t = t.replace(r, ' '); });
+      t = t.replace(/\s{2,}/g, ' ').trim();
+      if (brand && t.toLowerCase().startsWith(brand.toLowerCase() + ' ')) {
+        const rest = t.slice(brand.length).trim();
+        if (rest.length >= 3) t = rest;
+      }
+      t = t.replace(/^[\s\-–:|,]+|[\s\-–:|,]+$/g, '').replace(/\s{2,}/g, ' ').trim();
+      return t || String(title || '').trim();
+    }
+
+    function extractGameMeta(text) {
+      const out = {};
+      const t = String(text || '');
+      let m = t.match(/(\d{1,2})\s*(?:-|–|—|a|to)\s*(\d{1,2})\s*(?:giocatori|players|player|spieler|joueurs|jugadores)/i)
+        || t.match(/(?:giocatori|players)\s*[:\-]?\s*(\d{1,2})\s*(?:-|–|—|a|to)\s*(\d{1,2})/i);
+      if (m) out.giocatori = `${m[1]}-${m[2]}`;
+      else {
+        m = t.match(/\b(\d{1,2})\+?\s*(?:giocatori|players)\b/i);
+        if (m) out.giocatori = m[1];
+      }
+      m = t.match(/(\d{1,3})\s*(?:-|–|—|a|to)\s*(\d{1,3})\s*(?:min|minuti|minutes)\b/i);
+      if (m) out.durata = `${m[1]}-${m[2]} min`;
+      else {
+        m = t.match(/\b(\d{1,3})\s*(?:min|minuti|minutes)\b/i);
+        if (m) out.durata = `${m[1]} min`;
+      }
+      return out;
+    }
+
+    function parseFunkoTitle(title, brand) {
+      let t = String(title || '').replace(/\s+/g, ' ').trim();
+      let numero = '';
+      const nm = t.match(/#\s*(\d{1,4})\b/);
+      if (nm) { numero = '#' + nm[1]; t = t.replace(nm[0], ' '); }
+
+      const edRegex = /\b(chase|glow(?: in the dark)?|gitd|metallic|flocked|diamond(?: glitter)?|exclusive|special edition|convention|sdcc|nycc|translucent|chrome)\b/ig;
+      const edMatches = t.match(edRegex) || [];
+      const edizione = [...new Set(edMatches.map(s => s.trim()))].join(' / ');
+      t = t.replace(edRegex, ' ');
+
+      const parens = [...t.matchAll(/\(([^)]*)\)/g)].map(m => m[1].trim()).filter(Boolean);
+      t = t.replace(/\([^)]*\)/g, ' ');
+      t = t.replace(/\b(funko|pop!?|vinyl|figure|figura|statuetta|bobble-?head|collectible|toy)\b/ig, ' ')
+        .replace(/\s{2,}/g, ' ').replace(/^[\s\-–:|,!]+|[\s\-–:|,!]+$/g, '').trim();
+
+      let serie = '';
+      let personaggio = t;
+      if (t.includes(':')) {
+        const [a, ...rest] = t.split(':');
+        if (rest.join(':').trim()) { serie = a.trim(); personaggio = rest.join(':').trim(); }
+      } else if (/\s-\s/.test(t)) {
+        const [a, ...rest] = t.split(/\s-\s/);
+        if (rest.join(' - ').trim()) { serie = a.trim(); personaggio = rest.join(' - ').trim(); }
+      }
+      if (parens.length) personaggio = `${personaggio} (${parens.join(', ')})`;
+      if (!serie && brand && !/funko/i.test(brand)) serie = brand;
+      return { personaggio: personaggio.trim(), serie, numero_pop: numero, edizione };
+    }
+
+    // g = { title, brand, manufacturer, description, author, publisher, year }
+    function mapGenericToCategory(g, category) {
+      const title = String(g.title || '').trim();
+      const brand = String(g.brand || '').trim();
+      const maker = String(g.manufacturer || '').trim();
+      const desc = String(g.description || '');
+      const text = `${title} ${desc}`;
+      const year = String(g.year || '').trim() || extractYear(text);
+      const lang = guessLangFromText(text);
+      const out = {};
+
+      if (!title) return out;
+
+      if (category === 'Giochi da tavolo') {
+        out.nome = cleanGameTitle(title, brand);
+        out.editore = brand || maker;
+        out.anno_pubblicazione = year;
+        out.lingua = lang;
+        Object.assign(out, extractGameMeta(text));
+      } else if (category === 'Funko Pop') {
+        Object.assign(out, parseFunkoTitle(title, brand));
+        out.anno = year;
+      } else if (category === 'Fumetti') {
+        out.titolo = title.replace(/\s*\((paperback|hardcover|copertina[^)]*|brossura[^)]*)\)\s*$/i, '');
+        out.autore = g.author || '';
+        out.editore = g.publisher || brand || maker;
+        out.anno_pubblicazione = year;
+        out.lingua = lang;
+      } else if (category === 'Lattine') {
+        const qm = text.match(/(\d+(?:[.,]\d+)?)\s?(ml|cl|l|fl\.?\s?oz|oz)\b/i);
+        out.marca = brand;
+        let gusto = title;
+        if (qm) gusto = gusto.replace(qm[0], ' ');
+        if (brand && gusto.toLowerCase().startsWith(brand.toLowerCase() + ' ')) gusto = gusto.slice(brand.length);
+        out.gusto = gusto.replace(/\s{2,}/g, ' ').replace(/^[\s\-–:|,]+|[\s\-–:|,]+$/g, '').trim();
+        out.capacita = qm ? qm[0].replace(/\s+/g, ' ') : '';
+        out.anno = year;
+        out.lingua = lang;
+      }
+      return out;
+    }
+
+    function genericResult(source, data, images, extraNotes) {
+      const title = String(data.title || '').trim();
+      if (!title) return null;
+      const res = makeResult(source, classifyText(`${title} ${data.categoryText || ''} ${data.description || ''}`), 2);
+      res.generic = data;
+      (images || []).forEach(u => { if (u) res.images.push(httpsify(u)); });
+      (extraNotes || []).forEach(n => res.notes.push(n));
+      return res;
+    }
+
+    /* ---------- Helper per le fonti ---------- */
+    async function fetchOffLike(host, ctx) {
+      const fieldsParam = 'product_name,product_name_it,brands,quantity,image_front_url,image_url,lang,generic_name,categories_tags';
+      for (const v of ctx.variants) {
+        const r = await fetchJsonSafe(`https://${host}/api/v2/product/${encodeURIComponent(v)}.json?fields=${fieldsParam}`);
+        if (r.ok && r.data && r.data.status === 1 && r.data.product) return r.data.product;
+        if (r.status === 0) break;
+      }
+      return null;
+    }
+
+    async function wikidataQuery(sparql) {
+      return fetchJsonSafe('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(sparql), 9000);
+    }
+
+    async function sruDublinCore(url) {
+      const r = await fetchTextSafe(url, 9000);
+      if (!r.ok || !r.text) return null;
+      const doc = new DOMParser().parseFromString(r.text, 'text/xml');
+      const g = (tag) => Array.from(doc.getElementsByTagName(tag)).map(n => (n.textContent || '').trim()).filter(Boolean);
+      const out = { title: g('dc:title'), creator: g('dc:creator'), publisher: g('dc:publisher'), date: g('dc:date'), language: g('dc:language') };
+      return out.title.length ? out : null;
+    }
+
+    function dcToResult(source, dc, ctx) {
+      const res = makeResult(source, 'Fumetti', 5);
+      const f = {};
+      f.titolo = String(dc.title[0] || '').split(' / ')[0].replace(/\s*\[[^\]]*\]\s*/g, ' ').trim();
+      if (dc.creator.length) f.autore = dc.creator.map(cleanAuthorName).filter(Boolean).slice(0, 3).join(', ');
+      const pub = String(dc.publisher[0] || '');
+      if (pub.includes(':')) { const imp = parseImprint(pub); f.editore = imp.editore; f.anno_pubblicazione = imp.anno; }
+      else f.editore = pub.replace(/,?\s*(1[5-9]\d{2}|20\d{2}).*$/, '').trim();
+      if (!f.anno_pubblicazione) {
+        const y = (String(dc.date[0] || '').match(/\b(1[5-9]\d{2}|20\d{2})\b/) || [])[1];
+        if (y) f.anno_pubblicazione = y;
+      }
+      if (dc.language[0]) f.lingua = normalizeLang(dc.language[0]);
+      fillIfEmpty(res.fields, f);
+      return res;
+    }
+
+    /* ---------- Elenco delle fonti ---------- */
+    // wave 1: sempre; wave 2: solo se manca ancora titolo o immagine (risparmia le quote giornaliere gratuite)
+    const gp = (base) => (ctx) => base + (ctx.isBook ? 100 : 0);
+
+    const LOOKUP_PROVIDERS = [
+      // ===================== LIBRI & FUMETTI =====================
+      {
+        id: 'googlebooks', name: 'Google Books', wave: 1, priority: () => 10,
+        applies: (ctx) => ctx.isBook,
+        run: async (ctx) => {
+          const ids = [ctx.isbn13, ctx.isbn10].filter(Boolean);
+          const urls = [`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(ctx.isbn13)}&maxResults=5`];
+          if (ctx.isbn10) urls.push(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(ctx.isbn10)}&maxResults=5`);
+          urls.push(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(ctx.isbn13)}&maxResults=5`);
+          const responses = await Promise.all(urls.map(u => fetchJsonSafe(u)));
+          const res = makeResult('Google Books', 'Fumetti', 5);
+          let found = false;
+          responses.forEach((r, idx) => {
+            const items = r.ok && Array.isArray(r.data?.items) ? r.data.items : [];
+            if (!items.length) return;
+            const strict = idx === urls.length - 1; // la ricerca libera richiede corrispondenza esatta dell'ISBN
+            const exact = items.find(it => (it.volumeInfo?.industryIdentifiers || [])
+              .some(i => ids.includes(String(i.identifier || '').replace(/-/g, ''))));
+            const match = exact || (strict ? null : items[0]);
+            if (!match) return;
+            found = true;
+            const vol = match.volumeInfo || {};
+            fillIfEmpty(res.fields, {
+              titolo: vol.title ? (vol.subtitle ? `${vol.title} - ${vol.subtitle}` : vol.title) : '',
+              autore: Array.isArray(vol.authors) ? vol.authors.join(', ') : '',
+              editore: vol.publisher,
+              anno_pubblicazione: vol.publishedDate ? String(vol.publishedDate).slice(0, 4) : '',
+              lingua: vol.language ? normalizeLang(vol.language) : ''
+            });
+            const il = vol.imageLinks || {};
+            const thumb = il.thumbnail || il.smallThumbnail;
+            if (thumb) res.images.push(httpsify(thumb).replace(/zoom=\d/, 'zoom=0').replace('&edge=curl', ''));
+            [il.extraLarge, il.large, il.medium, thumb].forEach(u => { if (u) res.images.push(httpsify(u)); });
+          });
+          return found ? res : null;
+        }
+      },
+      {
+        id: 'openlibrary', name: 'Open Library', wave: 1, priority: () => 30,
+        applies: (ctx) => ctx.isBook,
+        run: async (ctx) => {
+          const ids = [ctx.isbn13, ctx.isbn10].filter(Boolean);
+          const keys = encodeURIComponent(ids.map(i => `ISBN:${i}`).join(','));
+          const [dataRes, detRes, searchRes] = await Promise.all([
+            fetchJsonSafe(`https://openlibrary.org/api/books?bibkeys=${keys}&jscmd=data&format=json`),
+            fetchJsonSafe(`https://openlibrary.org/api/books?bibkeys=${keys}&jscmd=details&format=json`),
+            fetchJsonSafe(`https://openlibrary.org/search.json?isbn=${encodeURIComponent(ctx.isbn13)}&limit=1`)
+          ]);
+          const pick = (obj) => ids.map(i => obj && obj[`ISBN:${i}`]).find(Boolean);
+          const book = dataRes.ok ? pick(dataRes.data) : null;
+          const det = detRes.ok ? (pick(detRes.data)?.details || null) : null;
+          const doc = searchRes.ok && Array.isArray(searchRes.data?.docs) ? searchRes.data.docs[0] : null;
+          if (!book && !det && !doc) return null;
+
+          const res = makeResult('Open Library', 'Fumetti', 5);
+          if (book) {
+            const m = String(book.publish_date || '').match(/\d{4}/);
+            fillIfEmpty(res.fields, {
+              titolo: book.title,
+              autore: Array.isArray(book.authors) ? book.authors.map(a => a.name).join(', ') : '',
+              editore: Array.isArray(book.publishers) && book.publishers[0] ? book.publishers[0].name : '',
+              anno_pubblicazione: m ? m[0] : ''
+            });
+            if (book.cover) [book.cover.large, book.cover.medium, book.cover.small].forEach(u => { if (u) res.images.push(httpsify(u)); });
+          }
+          if (det) {
+            fillIfEmpty(res.fields, {
+              titolo: det.title,
+              serie: Array.isArray(det.series) ? det.series[0] : (det.series || ''),
+              formato_legatura: buildFormatString(det.physical_format, det.physical_dimensions),
+              lingua: Array.isArray(det.languages) && det.languages[0] ? normalizeLang(det.languages[0].key) : ''
+            });
+            if (!res.fields.editore && Array.isArray(det.publishers)) res.fields.editore = String(det.publishers[0] || '');
+            const my = String(det.publish_date || '').match(/\d{4}/);
+            if (!res.fields.anno_pubblicazione && my) res.fields.anno_pubblicazione = my[0];
+          }
+          if (doc) {
+            fillIfEmpty(res.fields, {
+              titolo: doc.title,
+              autore: Array.isArray(doc.author_name) ? doc.author_name.join(', ') : '',
+              editore: Array.isArray(doc.publisher) ? doc.publisher[0] : '',
+              anno_pubblicazione: doc.first_publish_year ? String(doc.first_publish_year) : ''
+            });
+            if (Array.isArray(doc.language) && doc.language[0]) fillIfEmpty(res.fields, { lingua: normalizeLang(doc.language[0]) });
+            if (doc.cover_i) res.images.push(`https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`);
+          }
+          return res;
+        }
+      },
+      {
+        id: 'openbd', name: 'openBD (Giappone)', wave: 1, priority: () => 8,
+        applies: (ctx) => ctx.isBook && ctx.isbn13.startsWith('9784'),
+        run: async (ctx) => {
+          const r = await fetchJsonSafe(`https://api.openbd.jp/v1/get?isbn=${encodeURIComponent(ctx.isbn13)}`);
+          const s = r.ok && Array.isArray(r.data) && r.data[0] ? r.data[0].summary : null;
+          if (!s || !s.title) return null;
+          const res = makeResult('openBD', 'Fumetti', 5);
+          fillIfEmpty(res.fields, {
+            titolo: s.volume ? `${s.title} ${s.volume}` : s.title,
+            serie: s.series,
+            editore: s.publisher,
+            anno_pubblicazione: String(s.pubdate || '').slice(0, 4),
+            autore: s.author,
+            lingua: 'JPN'
+          });
+          if (s.cover) res.images.push(httpsify(s.cover));
+          return res;
+        }
+      },
+      {
+        id: 'sbn', name: 'OPAC SBN (Italia)', wave: 1, priority: () => 20,
+        applies: (ctx) => ctx.isBook && /^(97888|97912)/.test(ctx.isbn13),
+        run: async (ctx) => {
+          const r = await fetchJsonSafe(`https://opac.sbn.it/opacmobilegw/search.json?isbn=${encodeURIComponent(ctx.isbn13)}`, 9000);
+          const rec = r.ok && r.data ? (r.data.briefRecords || r.data.records || [])[0] : null;
+          if (!rec || !rec.titolo) return null;
+          const res = makeResult('OPAC SBN', 'Fumetti', 5);
+          const imp = parseImprint(rec.pubblicazione || '');
+          fillIfEmpty(res.fields, {
+            titolo: String(rec.titolo).split(' / ')[0].replace(/\s*\[[^\]]*\]\s*/g, ' ').trim(),
+            autore: cleanAuthorName(rec.autorePrincipale || rec.autore || ''),
+            editore: imp.editore,
+            anno_pubblicazione: imp.anno,
+            lingua: 'ITA'
+          });
+          return res;
+        }
+      },
+      {
+        id: 'bnf', name: 'BnF (Francia)', wave: 1, priority: () => 40,
+        applies: (ctx) => ctx.isBook && /^(9782|97910)/.test(ctx.isbn13),
+        run: async (ctx) => {
+          const q = encodeURIComponent(`bib.isbn all "${ctx.isbn13}"`);
+          const dc = await sruDublinCore(`https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&query=${q}&recordSchema=dublincore&maximumRecords=1`);
+          return dc ? dcToResult('BnF', dc, ctx) : null;
+        }
+      },
+      {
+        id: 'dnb', name: 'DNB (Germania)', wave: 1, priority: () => 41,
+        applies: (ctx) => ctx.isBook && /^9783/.test(ctx.isbn13),
+        run: async (ctx) => {
+          const q = encodeURIComponent(`num=${ctx.isbn13}`);
+          const dc = await sruDublinCore(`https://services.dnb.de/sru/dnb?version=1.1&operation=searchRetrieve&query=${q}&recordSchema=oai_dc&maximumRecords=1`);
+          return dc ? dcToResult('DNB', dc, ctx) : null;
+        }
+      },
+      {
+        id: 'wikidata_issn', name: 'Wikidata (periodici)', wave: 1, priority: () => 45,
+        applies: (ctx) => ctx.isPeriodical && !!ctx.issn,
+        run: async (ctx) => {
+          const q = `SELECT ?itemLabel ?pubLabel WHERE { ?item wdt:P236 "${ctx.issn}" . OPTIONAL { ?item wdt:P123 ?pub } SERVICE wikibase:label { bd:serviceParam wikibase:language "it,en". } } LIMIT 1`;
+          const r = await wikidataQuery(q);
+          const b = r.ok ? r.data?.results?.bindings?.[0] : null;
+          if (!b || !b.itemLabel?.value) return null;
+          const res = makeResult('Wikidata (ISSN)', 'Fumetti', 3);
+          fillIfEmpty(res.fields, {
+            titolo: b.itemLabel.value,
+            serie: b.itemLabel.value,
+            editore: b.pubLabel?.value || '',
+            lingua: ''
+          });
+          res.notes.push(`Codice 977 = periodico (ISSN ${ctx.issn}): aggiungi a mano il numero dell'uscita nel titolo.`);
+          return res;
+        }
+      },
+
+      // ===================== PRODOTTI: fonti libere =====================
+      {
+        id: 'openfoodfacts', name: 'Open Food Facts', wave: 1, priority: () => 20,
+        applies: (ctx) => !ctx.isBook,
+        run: async (ctx) => {
+          const prod = await fetchOffLike('world.openfoodfacts.org', ctx);
+          if (!prod) return null;
+          const res = makeResult('Open Food Facts', 'Lattine', 4);
+          const l = prod.lang ? String(prod.lang).toUpperCase() : '';
+          fillIfEmpty(res.fields, {
+            marca: prod.brands ? String(prod.brands).split(',')[0].trim() : '',
+            gusto: prod.product_name_it || prod.product_name || prod.generic_name || '',
+            capacita: prod.quantity,
+            lingua: l ? (l.startsWith('IT') ? 'ITA' : l.startsWith('EN') ? 'ENG' : l) : ''
+          });
+          [prod.image_front_url, prod.image_url].forEach(u => { if (u) res.images.push(httpsify(u)); });
+          return res;
+        }
+      },
+      {
+        id: 'openproductsfacts', name: 'Open Products Facts', wave: 1, priority: gp(35),
+        applies: (ctx) => !ctx.isBook,
+        run: async (ctx) => {
+          const prod = await fetchOffLike('world.openproductsfacts.org', ctx);
+          if (!prod) return null;
+          return genericResult('Open Products Facts', {
+            title: prod.product_name_it || prod.product_name || prod.generic_name || '',
+            brand: prod.brands ? String(prod.brands).split(',')[0].trim() : '',
+            description: prod.generic_name
+          }, [prod.image_front_url, prod.image_url]);
+        }
+      },
+      {
+        id: 'wikidata_gtin', name: 'Wikidata (GTIN)', wave: 1, priority: gp(40),
+        applies: (ctx) => !ctx.isBook,
+        run: async (ctx) => {
+          const values = ctx.variants.filter(v => /^\d+$/.test(v)).map(v => `"${v}"`).join(' ');
+          if (!values) return null;
+          const q = `SELECT ?itemLabel ?itemDescription ?brandLabel ?pubLabel ?image WHERE { VALUES ?g { ${values} } ?item wdt:P3962 ?g . OPTIONAL { ?item wdt:P1716 ?brand } OPTIONAL { ?item wdt:P123 ?pub } OPTIONAL { ?item wdt:P18 ?image } SERVICE wikibase:label { bd:serviceParam wikibase:language "it,en". } } LIMIT 1`;
+          const r = await wikidataQuery(q);
+          const b = r.ok ? r.data?.results?.bindings?.[0] : null;
+          if (!b || !b.itemLabel?.value) return null;
+          return genericResult('Wikidata', {
+            title: b.itemLabel.value,
+            brand: b.brandLabel?.value || '',
+            publisher: b.pubLabel?.value || '',
+            description: b.itemDescription?.value || ''
+          }, [b.image?.value]);
+        }
+      },
+      {
+        id: 'barcodemonster', name: 'Barcode Monster', wave: 1, priority: gp(50),
+        applies: (ctx) => !ctx.isBook,
+        run: async (ctx) => {
+          const r = await fetchJsonSafe(`https://barcode.monster/api/${encodeURIComponent(ctx.main)}`);
+          const d = r.ok ? r.data : null;
+          const title = d && (d.description || d.name || d.title);
+          if (!title) return null;
+          return genericResult('Barcode Monster', { title, brand: d.company || d.brand || '' }, [d.image_url || d.image]);
+        }
+      },
+
+      // ===================== WAVE 2: solo se manca ancora titolo o immagine (quota gratuita limitata) =====================
+      {
+        id: 'upcitemdb', name: 'UPCitemdb (gratuito)', wave: 2, priority: gp(30),
+        run: async (ctx) => {
+          const r = await fetchJsonSafe(`https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(ctx.main)}`);
+          if (!r.ok && r.status === 429) {
+            const res = makeResult('UPCitemdb', null, 0);
+            res.notes.push('Limite giornaliero gratuito UPCitemdb raggiunto.');
+            res.isLimitOnly = true;
+            return res;
+          }
+          const it = r.ok && Array.isArray(r.data?.items) ? r.data.items[0] : null;
+          if (!it) return null;
+          return genericResult('UPCitemdb', {
+            title: it.title, brand: it.brand, description: it.description, categoryText: it.category
+          }, it.images);
+        }
+      }
+    ];
+
+    /* ---------- Orchestrazione ---------- */
+    async function runLookupProviders(ctx, onProgress) {
+      const report = [];
+      let done = 0;
+      let total = 0;
+      const results = [];
+
+      const runWave = async (wave) => {
+        const list = LOOKUP_PROVIDERS.filter(p =>
+          p.wave === wave && (!p.applies || p.applies(ctx)) && (!p.requires || p.requires())
+        );
+        total += list.length;
+        const out = await Promise.all(list.map(async (p) => {
+          const t0 = performance.now();
+          let res = null;
+          let err = '';
+          try {
+            res = await withTimeout(p.run(ctx), 14000);
+          } catch (e) {
+            err = String((e && e.message) || e);
+          }
+          report.push({ fonte: p.name, trovato: !!res && !res.isLimitOnly, ms: Math.round(performance.now() - t0), errore: err });
+          done++;
+          if (onProgress) onProgress(done, total);
+          if (res) { res.prio = p.priority(ctx); res.pid = p.id; }
+          return res;
+        }));
+        out.filter(Boolean).forEach(r => results.push(r));
+      };
+
+      await runWave(1);
+
+      const hasTitle = results.some(r =>
+        (r.generic && r.generic.title) || (r.fields && (r.fields.titolo || r.fields.nome || r.fields.marca))
+      );
+      const hasImage = results.some(r => r.images && r.images.length);
+      if (!hasTitle || !hasImage) await runWave(2);
+
+      return { results, report };
+    }
+
+    function decideCategory(results, ctx) {
+      const score = {};
+      const add = (c, w) => { score[c] = (score[c] || 0) + w; };
+      results.forEach(r => { if (r.category) add(r.category, r.weight || 1); });
+      if (ctx.isBook) add('Fumetti', 3);
+      if (ctx.isPeriodical) add('Fumetti', 2);
+      let best = null;
+      Object.entries(score).forEach(([c, s]) => { if (!best || s > score[best]) best = c; });
+      return best || ((ctx.isBook || ctx.isPeriodical) ? 'Fumetti' : 'Giochi da tavolo');
+    }
+
+    function mergeLookupResults(results, ctx) {
+      const category = decideCategory(results, ctx);
+      const allowed = new Set((CATEGORY_SCHEMAS[category]?.fields || []).map(f => f.key));
+      const fields = { ean: ctx.code };
+      const images = [];
+      const notes = [...ctx.notes];
+      const contributing = [];
+
+      results.slice().sort((a, b) => a.prio - b.prio).forEach(r => {
+        if (r.category && r.category !== category) return;
+        let f = r.fields || {};
+        if (r.generic) f = { ...mapGenericToCategory(r.generic, category), ...f };
+        let used = false;
+        Object.entries(f).forEach(([k, v]) => {
+          if (allowed.has(k) && v && String(v).trim() && !fields[k]) { fields[k] = String(v).trim(); used = true; }
+        });
+        (r.images || []).forEach(u => { images.push({ url: u, source: r.source, provider: true }); used = true; });
+        if (used && !contributing.includes(r.source)) contributing.push(r.source);
+        (r.notes || []).forEach(n => { if (!notes.includes(n)) notes.push(n); });
+      });
+
+      if (category === 'Fumetti' && !fields.lingua && ctx.isbn13) {
+        const l = guessLangFromIsbn(ctx.isbn13);
+        if (l) { fields.lingua = l; }
+      }
+
+      // Copertine di riserva per gli ISBN (verificate dopo: scartate se troppo piccole)
+      if (category === 'Fumetti' && ctx.isbn13) {
+        const extra = [
+          { url: `https://covers.openlibrary.org/b/isbn/${ctx.isbn13}-L.jpg?default=false`, source: 'Open Library (copertina)' }
+        ];
+        if (ctx.isbn10) {
+          extra.push(
+            { url: `https://covers.openlibrary.org/b/isbn/${ctx.isbn10}-L.jpg?default=false`, source: 'Open Library (copertina)' },
+            { url: `https://m.media-amazon.com/images/P/${ctx.isbn10}.01.LZZZZZZZ.jpg`, source: 'Amazon (copertina)' }
+          );
+        }
+        extra.push({ url: `https://books.google.com/books/content?vid=ISBN${ctx.isbn13}&printsec=frontcover&img=1&zoom=1`, source: 'Google Books (copertina)' });
+        extra.forEach(e => images.push({ ...e, provider: false }));
+      }
+
+      const seen = new Set();
+      const uniqueImages = images.filter(i => (seen.has(i.url) ? false : (seen.add(i.url), true)));
+      return { category, fields, images: uniqueImages, notes, contributing };
+    }
+
+    async function resolveBestImage(candidates) {
+      const list = candidates.slice(0, 8);
+      if (!list.length) return null;
+      const attempt = async (cand) => {
+        try {
+          const data = await withTimeout(compressImageSourceToDataUrl(cand.url, 900, 0.78, 100), 9000);
+          return { data, cand };
+        } catch (_) { /* provo tramite proxy con CORS abilitato */ }
+        const proxied = `https://wsrv.nl/?url=${encodeURIComponent(cand.url)}&w=900&output=jpg`;
+        const data = await withTimeout(compressImageSourceToDataUrl(proxied, 900, 0.78, 100), 12000);
+        return { data, cand };
+      };
+      const settled = await Promise.allSettled(list.map(attempt));
+      for (const s of settled) {
+        if (s.status === 'fulfilled') return s.value;
+      }
+      return null;
+    }
+
     async function lookupByEanCode(rawCode) {
       const cleanCode = String(rawCode || '').replace(/[^0-9A-Za-z]/g, '').trim();
       const statusEl = document.getElementById('api-lookup-status');
@@ -1155,215 +1886,53 @@
         return;
       }
 
-      statusEl.textContent = `Ricerca codice ${cleanCode} in corso sulle API...`;
+      const ctx = buildCodeContext(cleanCode);
+      statusEl.textContent = `Ricerca codice ${ctx.code} in corso sulle API...`;
 
-      let foundCategory = null;
-      let foundFields = { ean: cleanCode };
-      let foundImage = '';
-      let sourcesUsed = [];
-      let notesFromApi = [];
+      const { results, report } = await runLookupProviders(ctx, (done, total) => {
+        statusEl.textContent = `Ricerca ${ctx.code}: ${done}/${total} fonti interrogate...`;
+      });
 
-      const isBookPrefix = cleanCode.startsWith('978') || cleanCode.startsWith('979');
-      const isbn10 = isbn13ToIsbn10(cleanCode);
-
-      // 1. Fumetti: Google Books + Open Library (Search + Books bibkeys)
-      if (isBookPrefix) {
-        const gbQueries = [
-          `https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(cleanCode)}`,
-          isbn10 ? `https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(isbn10)}` : null,
-          `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(cleanCode)}`
-        ].filter(Boolean);
-
-        for (const gbUrl of gbQueries) {
-          const gbRes = await fetchJsonSafe(gbUrl);
-          if (gbRes.ok && gbRes.data && Array.isArray(gbRes.data.items) && gbRes.data.items.length > 0) {
-            const vol = gbRes.data.items[0].volumeInfo || {};
-            foundCategory = 'Fumetti';
-            if (!sourcesUsed.includes('Google Books')) sourcesUsed.push('Google Books');
-            if (!foundFields.titolo && vol.title) {
-              foundFields.titolo = vol.subtitle ? `${vol.title} - ${vol.subtitle}` : vol.title;
-            }
-            if (!foundFields.autore && Array.isArray(vol.authors)) {
-              foundFields.autore = vol.authors.join(', ');
-            }
-            if (!foundFields.editore && vol.publisher) {
-              foundFields.editore = vol.publisher;
-            }
-            if (!foundFields.anno_pubblicazione && vol.publishedDate) {
-              foundFields.anno_pubblicazione = String(vol.publishedDate).slice(0, 4);
-            }
-            if (!foundFields.lingua && vol.language) {
-              const langUpper = String(vol.language).toUpperCase();
-              if (langUpper.startsWith('IT')) foundFields.lingua = 'ITA';
-              else if (langUpper.startsWith('EN')) foundFields.lingua = 'ENG';
-              else foundFields.lingua = langUpper;
-            }
-            if (!foundImage && vol.imageLinks) {
-              foundImage = (
-                vol.imageLinks.extraLarge ||
-                vol.imageLinks.large ||
-                vol.imageLinks.medium ||
-                vol.imageLinks.thumbnail ||
-                vol.imageLinks.smallThumbnail ||
-                ''
-              ).replace(/^http:\/\//i, 'https://');
-            }
-            if (foundFields.titolo && foundFields.autore) break;
-          }
-        }
-
-        const [olBooksRes, olSearchRes] = await Promise.all([
-          fetchJsonSafe(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(cleanCode)}&jscmd=data&format=json`),
-          fetchJsonSafe(`https://openlibrary.org/search.json?isbn=${encodeURIComponent(cleanCode)}&limit=1`)
-        ]);
-
-        if (olBooksRes.ok && olBooksRes.data && olBooksRes.data[`ISBN:${cleanCode}`]) {
-          const book = olBooksRes.data[`ISBN:${cleanCode}`];
-          foundCategory = 'Fumetti';
-          if (!sourcesUsed.includes('Open Library')) sourcesUsed.push('Open Library');
-          if (!foundFields.titolo && book.title) foundFields.titolo = book.title;
-          if (!foundFields.autore && Array.isArray(book.authors)) {
-            foundFields.autore = book.authors.map(a => a.name).join(', ');
-          }
-          if (!foundFields.editore && Array.isArray(book.publishers) && book.publishers.length > 0) {
-            foundFields.editore = book.publishers[0].name || '';
-          }
-          if (!foundFields.anno_pubblicazione && book.publish_date) {
-            const matchYear = String(book.publish_date).match(/\d{4}/);
-            if (matchYear) foundFields.anno_pubblicazione = matchYear[0];
-          }
-          if (!foundImage && book.cover) {
-            foundImage = book.cover.large || book.cover.medium || book.cover.small || '';
-          }
-        }
-
-        if (olSearchRes.ok && olSearchRes.data && Array.isArray(olSearchRes.data.docs) && olSearchRes.data.docs.length > 0) {
-          const doc = olSearchRes.data.docs[0];
-          foundCategory = 'Fumetti';
-          if (!sourcesUsed.includes('Open Library')) sourcesUsed.push('Open Library');
-          if (!foundFields.titolo && doc.title) foundFields.titolo = doc.title;
-          if (!foundFields.autore && Array.isArray(doc.author_name)) {
-            foundFields.autore = doc.author_name.join(', ');
-          }
-          if (!foundFields.editore && Array.isArray(doc.publisher) && doc.publisher.length > 0) {
-            foundFields.editore = doc.publisher[0];
-          }
-          if (!foundFields.anno_pubblicazione && doc.first_publish_year) {
-            foundFields.anno_pubblicazione = String(doc.first_publish_year);
-          }
-          if (!foundFields.lingua && Array.isArray(doc.language) && doc.language.length > 0) {
-            const l = String(doc.language[0]).toUpperCase();
-            if (l.startsWith('ITA') || l === 'IT') foundFields.lingua = 'ITA';
-            else if (l.startsWith('ENG') || l === 'EN') foundFields.lingua = 'ENG';
-          }
-          if (!foundImage && doc.cover_i) {
-            foundImage = `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`;
-          }
-        }
-
-        if (foundCategory === 'Fumetti' && !foundImage) {
-          foundImage = `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(cleanCode)}-L.jpg?default=false`;
-        }
-      }
-
-      // 2. Lattine: Open Food Facts
-      if (!foundCategory && !isBookPrefix) {
-        const offRes = await fetchJsonSafe(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleanCode)}.json`);
-        if (offRes.ok && offRes.data && offRes.data.status === 1 && offRes.data.product) {
-          const prod = offRes.data.product;
-          foundCategory = 'Lattine';
-          sourcesUsed.push('Open Food Facts');
-          foundFields.marca = prod.brands ? String(prod.brands).split(',')[0].trim() : '';
-          foundFields.gusto = prod.product_name_it || prod.product_name || prod.generic_name || '';
-          foundFields.capacita = prod.quantity || '';
-          if (prod.lang) {
-            const l = String(prod.lang).toUpperCase();
-            if (l.startsWith('IT')) foundFields.lingua = 'ITA';
-            else if (l.startsWith('EN')) foundFields.lingua = 'ENG';
-            else foundFields.lingua = l;
-          }
-          foundImage = prod.image_front_url || prod.image_url || '';
-        }
-      }
-
-      // 3. Giochi da tavolo & Funko Pop (e fallback Fumetti): UPCitemdb
-      if (!foundCategory || (foundCategory === 'Fumetti' && !foundFields.titolo)) {
-        const upcRes = await fetchJsonSafe(`https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(cleanCode)}`);
-        if (upcRes.ok && upcRes.data && Array.isArray(upcRes.data.items) && upcRes.data.items.length > 0) {
-          const item = upcRes.data.items[0];
-          const rawCat = String(item.category || '').toLowerCase();
-          const titleText = String(item.title || '');
-          const combinedText = (rawCat + ' ' + titleText).toLowerCase();
-
-          if (!sourcesUsed.includes('UPCitemdb')) sourcesUsed.push('UPCitemdb');
-
-          if (isBookPrefix || combinedText.includes('book') || combinedText.includes('comic') || combinedText.includes('manga') || combinedText.includes('fumett')) {
-            foundCategory = 'Fumetti';
-            if (!foundFields.titolo) foundFields.titolo = titleText;
-            if (!foundFields.editore && item.brand) foundFields.editore = item.brand;
-          } else if (combinedText.includes('funko') || combinedText.includes('pop!')) {
-            foundCategory = 'Funko Pop';
-            foundFields.personaggio = titleText;
-            foundFields.serie = item.brand || '';
-            const popMatch = titleText.match(/#?\s*(\d{1,4})/);
-            if (popMatch) foundFields.numero_pop = '#' + popMatch[1].replace(/^#/, '');
-          } else {
-            foundCategory = 'Giochi da tavolo';
-            foundFields.nome = titleText;
-            foundFields.editore = item.brand || '';
-          }
-
-          if (!foundImage && Array.isArray(item.images) && item.images.length > 0) {
-            foundImage = String(item.images[0]).replace(/^http:\/\//i, 'https://');
-          }
-        } else if (!upcRes.ok && upcRes.status === 429) {
-          notesFromApi.push('Limite giornaliero gratuito UPCitemdb raggiunto.');
-        }
-      }
-
-      // Fallback Open Food Facts
-      if (!foundCategory) {
-        const offFallback = await fetchJsonSafe(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleanCode)}.json`);
-        if (offFallback.ok && offFallback.data && offFallback.data.status === 1 && offFallback.data.product) {
-          const prod = offFallback.data.product;
-          foundCategory = 'Lattine';
-          sourcesUsed.push('Open Food Facts');
-          foundFields.marca = prod.brands ? String(prod.brands).split(',')[0].trim() : '';
-          foundFields.gusto = prod.product_name_it || prod.product_name || prod.generic_name || '';
-          foundFields.capacita = prod.quantity || '';
-          foundImage = prod.image_front_url || prod.image_url || '';
-        }
-      }
+      const merged = mergeLookupResults(results, ctx);
+      const hasAnyDetail = Object.keys(merged.fields).some(k => k !== 'ean' && Boolean(merged.fields[k]));
 
       let finalImageData = '';
       let imageSourceText = '';
-      if (foundImage) {
-        try {
-          finalImageData = await compressImageSourceToDataUrl(foundImage, 900, 0.78);
-          imageSourceText = `Immagine ufficiale (${sourcesUsed.join(', ')})`;
-        } catch (_) {
-          if (!foundImage.includes('default=false')) {
-            finalImageData = foundImage;
-            imageSourceText = `Immagine ufficiale (${sourcesUsed.join(', ')})`;
-          }
+      if (merged.images.length) {
+        statusEl.textContent = 'Recupero immagine...';
+        const best = await resolveBestImage(merged.images);
+        if (best) {
+          finalImageData = best.data;
+          imageSourceText = `Immagine da ${best.cand.source}`;
+        } else {
+          const raw = merged.images.find(i => i.provider && !i.url.includes('default=false'));
+          if (raw) { finalImageData = raw.url; imageSourceText = `Immagine da ${raw.source}`; }
         }
       }
+
+      try {
+        window.__lastLookupReport = report;
+        console.table(report);
+      } catch (_) { /* console non disponibile */ }
 
       stopCameraScan();
       closeScannerModal();
 
-      const targetCategory = foundCategory || (isBookPrefix ? 'Fumetti' : 'Giochi da tavolo');
-      const hasAnyDetail = Object.keys(foundFields).some(k => k !== 'ean' && Boolean(foundFields[k]));
-      const summaryMessage = hasAnyDetail
-        ? `Dati trovati tramite ${sourcesUsed.join(' + ')} (categoria proposta: ${targetCategory}).`
-        : `Nessun dato completo trovato online per ${cleanCode}. Compila o correggi a mano i campi.`;
+      const notes = merged.notes.slice();
+      const usefulCount = report.filter(r => r.trovato).length;
+      let summaryMessage;
+      if (hasAnyDetail) {
+        summaryMessage = `Dati trovati tramite ${merged.contributing.join(' + ') || 'API'} (categoria proposta: ${merged.category}). Fonti interrogate: ${report.length}, con risultato: ${usefulCount}.`;
+      } else {
+        summaryMessage = `Nessun dato trovato online per ${ctx.code} (fonti interrogate: ${report.length}). Compila o correggi a mano i campi.`;
+      }
 
       openPreviewWithPayload({
-        category: targetCategory,
-        data: foundFields,
+        category: merged.category,
+        data: merged.fields,
         imageData: finalImageData,
         imageSource: imageSourceText,
-        notes: notesFromApi.join(' '),
+        notes: notes.join(' '),
         apiSummary: summaryMessage
       });
     }
@@ -2786,6 +3355,7 @@
               </label>
             </div>
           </section>
+
         </div>
       `;
     }
